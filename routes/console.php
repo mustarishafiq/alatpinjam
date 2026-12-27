@@ -19,7 +19,7 @@ Artisan::command('alat:ingatkan', function () {
         foreach ($loans as $l) {
             $url = route('items.show', $l->item_id, false);
             $key = "pulang-{$l->id}-".today()->toDateString();
-            $n += (int) Notice::tell($l->user_id, "{$l->item->name}: ".lcfirst($l->dueText()), $url, $key);
+            $n += (int) Notice::tell($l->user, fn () => "{$l->item->name}: ".lcfirst($l->dueText()), $url, $key);
             if (Alerts::remindToday($l)) {
                 $people[$l->user_id] = true;
                 if ($l->isLate()) {
@@ -27,8 +27,8 @@ Artisan::command('alat:ingatkan', function () {
                 }
             }
             if ($l->isLate()) {
-                foreach (User::where('team_id', $l->team_id)->where('role', 'admin')->where('active', true)->where('id', '!=', $l->user_id)->pluck('id') as $id) {
-                    $n += (int) Notice::tell($id, "{$l->user->name} belum pulangkan {$l->item->name}", $url, $key);
+                foreach (User::where('team_id', $l->team_id)->where('role', 'admin')->where('active', true)->where('id', '!=', $l->user_id)->get() as $admin) {
+                    $n += (int) Notice::tell($admin, fn () => __(':user has not returned :item', ['user' => $l->user->name, 'item' => $l->item->name]), $url, $key);
                 }
             }
         }
@@ -58,7 +58,7 @@ Artisan::command('alat:ingatkan', function () {
         $plans = collect($plans)->sortByDesc(fn ($p) => $p->stage($p->item->meter) === 'due')->values();
         foreach (User::where('team_id', $id)->where('role', 'admin')->where('active', true)->get() as $admin) {
             foreach ($plans as $p) {
-                $n += (int) Notice::tell($admin->id, "{$p->item->name} {$p->item->code}, ".lcfirst($p->name).': '.lcfirst($p->dueText($p->item->meter)), route('items.show', $p->item_id, false).'#kad-servis', "servis-{$p->id}-".today()->toDateString());
+                $n += (int) Notice::tell($admin, fn () => "{$p->item->name} {$p->item->code}, ".lcfirst($p->name).': '.lcfirst($p->dueText($p->item->meter)), route('items.show', $p->item_id, false).'#kad-servis', "servis-{$p->id}-".today()->toDateString());
             }
             Alerts::service($admin, $plans);
         }
@@ -67,43 +67,44 @@ Artisan::command('alat:ingatkan', function () {
         }
     }
     Outbox::withoutGlobalScope('team')->where('created_at', '<', now()->subDays(90))->delete();
-    $this->info("$n notis dihantar.");
-})->purpose('Ingatkan peminjam yang perlu pulangkan alat');
+    $this->info("$n notices sent.");
+})->purpose('Remind borrowers to return their tools');
 
 Artisan::command('alat:hantar', function () {
-    $this->info(Alerts::flush().' mesej dihantar.');
-})->purpose('Hantar WhatsApp dan e-mel yang menunggu');
+    $this->info(Alerts::flush().' messages sent.');
+})->purpose('Send waiting WhatsApp messages and e-mails');
 
-Artisan::command('alat:wa-templat {--semak : Lihat status sahaja, jangan hantar apa-apa}', function () {
+Artisan::command('alat:wa-templat {--semak : Only show their status, do not send anything}', function () {
     $acc = config('services.whatsapp.account_id');
     if (! WhatsApp::ready() || ! $acc) {
-        $this->error('Isi WHATSAPP_TOKEN, WHATSAPP_PHONE_ID dan WHATSAPP_ACCOUNT_ID dalam .env dulu.');
+        $this->error('Fill in WHATSAPP_TOKEN, WHATSAPP_PHONE_ID and WHATSAPP_ACCOUNT_ID in .env first.');
 
         return 1;
     }
-    $lang = config('services.whatsapp.lang');
     $r = WhatsApp::http()->get("$acc/message_templates", ['fields' => 'name,language,status', 'limit' => 200]);
     if ($r->failed()) {
         $this->error(WhatsApp::problem($r)->getMessage());
 
         return 1;
     }
-    $have = collect($r->json('data'))->where('language', $lang)->pluck('status', 'name');
+    $have = collect($r->json('data'))->mapWithKeys(fn ($t) => ["{$t['name']} {$t['language']}" => $t['status']]);
     $bad = 0;
-    foreach (WhatsApp::TEMPLATES as $kind => [$text, $example]) {
-        $name = WhatsApp::template($kind);
-        $state = $have[$name] ?? null;
-        if (! $state && ! $this->option('semak')) {
-            $r = WhatsApp::http()->post("$acc/message_templates", ['name' => $name, 'language' => $lang, 'category' => 'UTILITY',
-                'components' => [['type' => 'BODY', 'text' => $text, 'example' => ['body_text' => [$example]]]]]);
-            $bad += (int) $r->failed();
-            $state = $r->failed() ? $r->json('error.error_user_msg') ?? $r->json('error.message') ?? 'gagal' : $r->json('status', 'PENDING');
+    foreach (WhatsApp::TEMPLATES as $lang => $list) {
+        foreach ($list as $kind => [$text, $example]) {
+            $name = WhatsApp::template($kind);
+            $state = $have["$name $lang"] ?? null;
+            if (! $state && ! $this->option('semak')) {
+                $r = WhatsApp::http()->post("$acc/message_templates", ['name' => $name, 'language' => $lang, 'category' => 'UTILITY',
+                    'components' => [['type' => 'BODY', 'text' => $text, 'example' => ['body_text' => [$example]]]]]);
+                $bad += (int) $r->failed();
+                $state = $r->failed() ? $r->json('error.error_user_msg') ?? $r->json('error.message') ?? 'failed' : $r->json('status', 'PENDING');
+            }
+            $this->line(str_pad("$name ($lang)", 32).($state ?? 'not sent yet'));
         }
-        $this->line(str_pad($name, 26).($state ?? 'belum dihantar'));
     }
 
     return $bad ? 1 : 0;
-})->purpose('Hantar templat WhatsApp kepada Meta untuk kelulusan, dan lihat statusnya');
+})->purpose('Send the WhatsApp templates to Meta for approval, and show their status');
 
 Schedule::command('alat:ingatkan')->dailyAt('08:00')->withoutOverlapping();
 Schedule::command('alat:hantar')->everyMinute()->withoutOverlapping(5);

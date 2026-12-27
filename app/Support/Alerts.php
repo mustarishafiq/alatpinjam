@@ -51,67 +51,80 @@ class Alerts
     public static function due(User $u, Collection $loans): void
     {
         $u->loadMissing('team');
-        $rows = $loans->map(fn ($l) => [self::label($l->item), $l->dueText(), $l->isLate()])->all();
-        $n = count($rows);
-        self::push($u, 'pulang', 'pulang-'.today()->toDateString(), [$u->name, $u->team->name, self::list($rows)], [
-            'subject' => $n === 1 ? "{$rows[0][0]}: ".lcfirst($rows[0][1]) : "$n alat perlu dipulangkan",
-            'intro' => $n === 1 ? 'Alat ni perlu dipulangkan.' : 'Alat ni semua perlu dipulangkan.', 'rows' => $rows,
-            'button' => 'Pulangkan alat', 'url' => $n === 1 ? route('items.show', $loans->first()->item_id) : route('home'),
-        ]);
+        $u->inOwnLanguage(function () use ($u, $loans) {
+            $rows = $loans->map(fn ($l) => [self::label($l->item), $l->dueText(), $l->isLate()])->all();
+            $n = count($rows);
+            self::push($u, 'pulang', 'pulang-'.today()->toDateString(), [$u->name, $u->team->name, self::list($rows)], [
+                'subject' => $n === 1 ? "{$rows[0][0]}: ".lcfirst($rows[0][1]) : trans_choice(':n tool to return|:n tools to return', $n, ['n' => $n]),
+                'intro' => $n === 1 ? __('This tool is due back.') : __('These tools are due back.'), 'rows' => $rows,
+                'button' => __('Return tools'), 'url' => $n === 1 ? route('items.show', $loans->first()->item_id) : route('home'),
+            ]);
+        });
     }
 
     /** @param Collection<int, Loan> $loans */
     public static function late(User $admin, Collection $loans): void
     {
         $admin->loadMissing('team');
-        $rows = $loans->map(fn ($l) => [self::label($l->item)." pada {$l->user->name}", $l->dueText(), true])->all();
-        self::push($admin, 'lewat', 'lewat-'.today()->toDateString(), [$admin->name, $admin->team->name, self::list($rows)], [
-            'subject' => count($rows).' alat lewat dipulangkan', 'intro' => 'Alat ni belum dipulangkan.', 'rows' => $rows,
-            'button' => 'Lihat alat lewat', 'url' => route('items', ['status' => 'lewat']),
-        ]);
+        $admin->inOwnLanguage(function () use ($admin, $loans) {
+            $rows = $loans->map(fn ($l) => [__(':label with :user', ['label' => self::label($l->item), 'user' => $l->user->name]), $l->dueText(), true])->all();
+            self::push($admin, 'lewat', 'lewat-'.today()->toDateString(), [$admin->name, $admin->team->name, self::list($rows)], [
+                'subject' => trans_choice(':n tool is overdue|:n tools are overdue', count($rows), ['n' => count($rows)]), 'intro' => __('These tools have not been returned.'), 'rows' => $rows,
+                'button' => __('See late tools'), 'url' => route('items', ['status' => 'lewat']),
+            ]);
+        });
     }
 
     /** @param Collection<int, ServicePlan> $plans */
     public static function service(User $admin, Collection $plans): void
     {
         $admin->loadMissing('team');
-        $rows = $plans->map(fn ($p) => [self::label($p->item).' '.lcfirst($p->name), $p->dueText($p->item->meter), $p->stage($p->item->meter) === 'due'])->values()->all();
-        $n = count($rows);
-        self::push($admin, 'servis', 'servis-'.today()->toDateString(), [$admin->name, $admin->team->name, self::list($rows)], [
-            'subject' => $n === 1 ? "{$plans->first()->item->name} perlu diservis" : "$n servis alat perlu dibuat",
-            'intro' => 'Ini servis yang dah sampai masa atau dah dekat.', 'rows' => $rows,
-            'button' => 'Lihat jadual servis', 'url' => $n === 1 ? route('items.show', $plans->first()->item_id) : route('service'),
-        ]);
+        $admin->inOwnLanguage(function () use ($admin, $plans) {
+            $rows = $plans->map(fn ($p) => [self::label($p->item).' '.lcfirst($p->name), $p->dueText($p->item->meter), $p->stage($p->item->meter) === 'due'])->values()->all();
+            $n = count($rows);
+            self::push($admin, 'servis', 'servis-'.today()->toDateString(), [$admin->name, $admin->team->name, self::list($rows)], [
+                'subject' => $n === 1 ? __(':item needs service', ['item' => $plans->first()->item->name]) : trans_choice(':n tool service to do|:n tool services to do', $n, ['n' => $n]),
+                'intro' => __('These services are due or coming up.'), 'rows' => $rows,
+                'button' => __('See service schedule'), 'url' => $n === 1 ? route('items.show', $plans->first()->item_id) : route('service'),
+            ]);
+        });
     }
 
     /** @return list<string> saluran yang dipakai */
     public static function ask(User $u, User $by, Loan $loan, Item $item): array
     {
-        $name = self::label($item);
         $u->loadMissing('team');
 
-        return self::push($u, 'minta', "minta-{$loan->id}-".today()->toDateString(), [$u->name, $by->name, $u->team->name, $name], [
-            'subject' => "{$by->name} minta kau pulangkan {$item->name}", 'intro' => "{$by->name} perlukan alat ni.",
-            'rows' => [[$name, $loan->dueText(), $loan->isLate()]], 'button' => 'Pulangkan alat', 'url' => route('items.show', $item->id),
-        ]);
+        return $u->inOwnLanguage(function () use ($u, $by, $loan, $item) {
+            $name = self::label($item);
+
+            return self::push($u, 'minta', "minta-{$loan->id}-".today()->toDateString(), [$u->name, $by->name, $u->team->name, $name], [
+                'subject' => __(':by asked you to return :item', ['by' => $by->name, 'item' => $item->name]), 'intro' => __(':by needs this tool.', ['by' => $by->name]),
+                'rows' => [[$name, $loan->dueText(), $loan->isLate()]], 'button' => __('Return tools'), 'url' => route('items.show', $item->id),
+            ]);
+        });
     }
 
     public static function ready(User $u, Item $item, ?string $dedupe = null): void
     {
-        $item = $item->fresh(['openLoan', 'location']);
         $u->loadMissing('team');
-        $name = self::label($item);
-        self::push($u, 'sedia', $dedupe, [$u->name, $u->team->name, $name], [
-            'subject' => "{$item->name} dah boleh diambil", 'intro' => 'Alat yang kau tunggu dah sedia.',
-            'rows' => [[$name, $item->place(), false]], 'button' => 'Lihat alat', 'url' => route('items.show', $item->id),
-        ]);
+        $u->inOwnLanguage(function () use ($u, $item, $dedupe) {
+            $item = $item->fresh(['openLoan', 'location']);
+            $name = self::label($item);
+            self::push($u, 'sedia', $dedupe, [$u->name, $u->team->name, $name], [
+                'subject' => __(':item is ready to borrow', ['item' => $item->name]), 'intro' => __('The tool you were waiting for is ready.'),
+                'rows' => [[$name, $item->place(), false]], 'button' => __('See tool'), 'url' => route('items.show', $item->id),
+            ]);
+        });
     }
 
     public static function test(User $u, string $channel): bool
     {
-        return self::push($u, 'ujian', null, [$u->name, $u->team->name, 'Mesej ujian, abaikan'], [
-            'subject' => 'Mesej ujian', 'intro' => 'E-mel peringatan dah berfungsi.', 'rows' => [], 'button' => 'Buka app', 'url' => route('home'),
-        ], $channel) !== [];
+        return $u->inOwnLanguage(function () use ($u, $channel) {
+            return self::push($u, 'ujian', null, [$u->name, $u->team->name, __('Test message, please ignore')], [
+                'subject' => __('Test message'), 'intro' => __('E-mail reminders are working.'), 'rows' => [], 'button' => __('Open app'), 'url' => route('home'),
+            ], $channel) !== [];
+        });
     }
 
     private static function push(User $u, string $kind, ?string $dedupe, array $values, array $mail, ?string $only = null): array
@@ -124,7 +137,7 @@ class Alerts
             $now = now();
             $new = Outbox::withoutGlobalScope('team')->toBase()->insertOrIgnore([
                 'team_id' => $u->team_id, 'user_id' => $u->id, 'channel' => $ch, 'kind' => $kind, 'to' => $to, 'dedupe' => $dedupe,
-                'data' => json_encode($ch === 'wa' ? $values : $mail, JSON_THROW_ON_ERROR), 'status' => 'queued', 'next_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+                'data' => json_encode(['lang' => app()->getLocale()] + ($ch === 'wa' ? ['values' => $values] : $mail), JSON_THROW_ON_ERROR), 'status' => 'queued', 'next_at' => $now, 'created_at' => $now, 'updated_at' => $now,
             ]);
             if ($new) {
                 $used[] = $ch;
@@ -152,8 +165,8 @@ class Alerts
         $end = microtime(true) + $seconds;
         $all = fn () => Outbox::withoutGlobalScope('team');
         // Proses terhenti separuh jalan. Tak pasti sampai atau tidak, jadi jangan ulang.
-        $all()->where('status', 'sending')->where('updated_at', '<', now()->subMinutes(10))->update(['status' => 'failed', 'error' => 'Terhenti separuh jalan. Tak pasti sama ada mesej sampai.']);
-        $all()->where('status', 'queued')->where('created_at', '<', now()->subHours(self::STALE_HOURS))->update(['status' => 'failed', 'error' => 'Terlalu lewat untuk dihantar.']);
+        $all()->where('status', 'sending')->where('updated_at', '<', now()->subMinutes(10))->update(['status' => 'failed', 'error' => 'Stopped halfway. It is not clear whether the message arrived.']);
+        $all()->where('status', 'queued')->where('created_at', '<', now()->subHours(self::STALE_HOURS))->update(['status' => 'failed', 'error' => 'Too late to send.']);
         $sent = 0;
         foreach ($all()->where('status', 'queued')->where('next_at', '<=', now())->orderBy('id')->limit($max)->pluck('id') as $id) {
             if (microtime(true) > $end) {
@@ -173,9 +186,9 @@ class Alerts
     {
         try {
             if ((self::routes($m->user)[$m->channel] ?? null) !== $m->to) {
-                throw new SendFailed('Penerima dah tutup peringatan ni atau tukar alamat.');
+                throw new SendFailed('The receiver turned off these reminders or changed address.');
             }
-            $id = $m->channel === 'wa' ? WhatsApp::send($m->to, $m->kind === 'ujian' ? 'sedia' : $m->kind, $m->data, "ap-{$m->id}") : self::mail($m);
+            $id = $m->channel === 'wa' ? WhatsApp::send($m->to, $m->kind === 'ujian' ? 'sedia' : $m->kind, $m->data['lang'], $m->data['values'], "ap-{$m->id}") : self::mail($m);
             // Webhook "sampai" kadang tiba dulu. Jangan undurkan statusnya.
             Outbox::withoutGlobalScope('team')->whereKey($m->id)->update(['external_id' => $id, 'error' => null, 'attempts' => $m->attempts + 1]);
             Outbox::withoutGlobalScope('team')->whereKey($m->id)->where('status', 'sending')->update(['status' => 'sent']);
@@ -187,7 +200,7 @@ class Alerts
                 'next_at' => $again ? now()->addMinutes(self::WAIT[$m->attempts]) : null]);
         } catch (\Throwable $e) {
             report($e);
-            $m->update(['status' => 'failed', 'error' => 'Ralat dalam sistem. Lihat log server.', 'attempts' => $m->attempts + 1]);
+            $m->update(['status' => 'failed', 'error' => 'System error. See the server log.', 'attempts' => $m->attempts + 1]);
         }
 
         return false;
@@ -196,11 +209,11 @@ class Alerts
     private static function mail(Outbox $m): ?string
     {
         try {
-            return Mail::to($m->to)->send(new AlertMail($m->user, $m->data))?->getMessageId();
+            return Mail::to($m->to)->send((new AlertMail($m->user, $m->data))->locale($m->data['lang']))?->getMessageId();
         } catch (TransportExceptionInterface $e) {
             // SMTP 5xx ialah penolakan tetap, contohnya alamat tak wujud.
             $code = (int) $e->getCode();
-            throw new SendFailed($code >= 500 && $code < 600 ? "Server e-mel tolak alamat atau tetapan ni (kod $code)." : 'Server e-mel tak dapat dihubungi.', ! ($code >= 500 && $code < 600));
+            throw new SendFailed($code >= 500 && $code < 600 ? "The e-mail server rejected this address or setting. (code $code)" : 'Could not reach the e-mail server.', ! ($code >= 500 && $code < 600));
         }
     }
 
@@ -213,6 +226,6 @@ class Alerts
     {
         $t = implode(', ', array_map(fn ($r) => "{$r[0]} ({$r[1]})", array_slice($rows, 0, 5)));
 
-        return count($rows) > 5 ? $t.' dan '.(count($rows) - 5).' lagi' : $t;
+        return count($rows) > 5 ? __(':t and :count more', ['t' => $t, 'count' => (count($rows) - 5)]) : $t;
     }
 }

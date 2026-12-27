@@ -1,4 +1,4 @@
-<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Peringatan e-mel | {{ config('app.name') }}</title><link rel="stylesheet" href="{{ asset('css/app.css') }}"></head><body class="bare"><main class="ralat">
-@if ($done)<h1>Dah dihentikan</h1><p>Kau tak akan terima e-mel peringatan lagi. Notis dalam app masih ada. Boleh dihidupkan semula dalam Akaun.</p><a class="btn utama" href="{{ url('/') }}">Buka app</a>
-@else<h1>Berhenti terima e-mel?</h1><p>Kau masih akan nampak notis bila buka app.</p><form method="post"><button class="btn utama">Ya, berhenti</button></form>@endif
+<!doctype html><html lang="{{ app()->getLocale() }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{{ __('E-mail reminders') }} | {{ config('app.name') }}</title><link rel="stylesheet" href="{{ asset('css/app.css') }}"></head><body class="bare"><main class="ralat">
+@if ($done)<h1>{{ __('Stopped') }}</h1><p>{{ __('You will not get reminder e-mails any more. Notices in the app still work. You can turn e-mails back on in Account.') }}</p><a class="btn utama" href="{{ url('/') }}">{{ __('Open app') }}</a>
+@else<h1>{{ __('Stop getting e-mails?') }}</h1><p>{{ __('You will still see notices when you open the app.') }}</p><form method="post"><button class="btn utama">{{ __('Yes, stop') }}</button></form>@endif
 </main></body></html>

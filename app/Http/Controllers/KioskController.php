@@ -36,14 +36,14 @@ class KioskController extends Controller
     public function take(Request $r, string $kiosk)
     {
         $d = $r->validate(['item' => 'required|integer', 'user' => 'required|integer', 'location_id' => 'nullable|integer', 'days' => 'required|integer|in:0,1,3,7', 'pin' => 'nullable|string|max:6'],
-            ['user.required' => 'Pilih siapa yang ambil.']);
+            ['user.required' => __('Choose who is taking it.')]);
         $who = User::ours()->where('active', true)->findOrFail($d['user']);
         $this->checkPin($who, $d['pin'] ?? '');
         $item = Item::findOrFail($d['item']);
         $due = today()->addDays((int) $d['days']);
         $this->desk->lend($item, $who, $due, ['location_id' => ToolDesk::placeId($d['location_id'] ?? null)]);
 
-        return redirect()->route('kiosk', $kiosk)->with('done', ['who' => $who->id, 'text' => "{$who->name} dah ambil {$item->name}", 'sub' => 'Pulangkan '.($due->isToday() ? 'hari ini' : tarikh(Carbon::parse($due), true)).'.']);
+        return redirect()->route('kiosk', $kiosk)->with('done', ['who' => $who->id, 'text' => __(':who took :item', ['who' => $who->name, 'item' => $item->name]), 'sub' => __('Due back :istoday.', ['istoday' => ($due->isToday() ? __('today') : tarikh(Carbon::parse($due), true))])]);
     }
 
     public function giveBack(Request $r, string $kiosk)
@@ -53,7 +53,7 @@ class KioskController extends Controller
         $who = $item->openLoan?->user_id;
         $this->desk->giveBack($item, ['location_id' => $r->attributes->get('place')->id, 'meter' => $d['meter'] ?? null], null, $d['condition'] === 'rosak');
 
-        return redirect()->route('kiosk', $kiosk)->with('done', ['who' => $who, 'text' => "{$item->name} dah dipulangkan", 'sub' => $d['condition'] === 'rosak' ? 'Ditanda rosak. Letak di tempat baiki.' : ($item->shelf ? "Letak di {$item->shelf}." : 'Terima kasih.')]);
+        return redirect()->route('kiosk', $kiosk)->with('done', ['who' => $who, 'text' => __(':item has been returned', ['item' => $item->name]), 'sub' => $d['condition'] === 'rosak' ? __('Marked as damaged. Put it with the repairs.') : ($item->shelf ? __('Put it on :shelf.', ['shelf' => $item->shelf]) : __('Thank you.'))]);
     }
 
     private function checkPin(User $u, string $pin): void
@@ -63,11 +63,11 @@ class KioskController extends Controller
         }
         $key = "pin:{$u->id}";
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['pin' => 'Terlalu banyak cubaan. Tunggu 5 minit.']);
+            throw ValidationException::withMessages(['pin' => __('Too many tries. Wait 5 minutes.')]);
         }
         if (! Hash::check($pin, $u->pin)) {
             RateLimiter::hit($key, 300);
-            throw ValidationException::withMessages(['pin' => $pin === '' ? "Masukkan PIN {$u->name}." : 'PIN tak betul.']);
+            throw ValidationException::withMessages(['pin' => $pin === '' ? __('Enter the PIN for :u.', ['u' => $u->name]) : __('Wrong PIN.')]);
         }
         RateLimiter::clear($key);
     }

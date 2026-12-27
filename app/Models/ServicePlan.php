@@ -13,7 +13,7 @@ class ServicePlan extends Model
 {
     use BelongsToTeam;
 
-    public const UNITS = ['day' => 'hari', 'week' => 'minggu', 'month' => 'bulan', 'year' => 'tahun'];
+    public const UNITS = ['day' => 'days', 'week' => 'weeks', 'month' => 'months', 'year' => 'years'];
 
     public const SOON_DAYS = 7;
 
@@ -83,25 +83,25 @@ class ServicePlan extends Model
     {
         $h = $this->hoursLeft($meter);
         $d = $this->due_on ? (int) today()->diffInDays($this->due_on, false) : null;
-        $late = array_filter([$d !== null && $d < 0 ? abs($d).' hari' : null, $h !== null && $h < 0 ? number_format(-$h).' jam' : null]);
+        $late = array_filter([$d !== null && $d < 0 ? trans_choice(':abs day|:abs days', abs($d), ['abs' => abs($d)]) : null, $h !== null && $h < 0 ? trans_choice(':n hour|:n hours', number_format(-$h), ['n' => number_format(-$h)]) : null]);
         if ($late) {
-            return 'Lewat '.implode(' dan ', $late);
+            return __('Overdue by :implode', ['implode' => implode(__(' and '), $late)]);
         }
         if ($d === 0 || $h === 0) {
-            return 'Perlu servis sekarang';
+            return __('Service due now');
         }
 
-        return 'Servis '.implode(' atau ', array_filter([
-            $d === null ? null : ($d === 1 ? 'esok' : tarikh($this->due_on)), $h === null ? null : number_format($h).' jam lagi',
-        ]));
+        return __('Service due :n', ['n' => implode(__(' or '), array_filter([
+            $d === null ? null : ($d === 1 ? __('tomorrow') : tarikh($this->due_on)), $h === null ? null : trans_choice(':n hour left|:n hours left', number_format($h), ['n' => number_format($h)]),
+        ]))]);
     }
 
     public function everyText(): string
     {
         $n = $this->every;
 
-        return 'Setiap '.implode(' atau ', array_filter([
-            $n ? ($n === 1 ? '' : "$n ").self::UNITS[$this->unit] : null, $this->every_hours ? number_format($this->every_hours).' jam' : null,
-        ]));
+        return __('Every :n', ['n' => implode(__(' or '), array_filter([
+            $n ? trans_choice(['day' => 'day|:n days', 'week' => 'week|:n weeks', 'month' => 'month|:n months', 'year' => 'year|:n years'][$this->unit], $n, ['n' => $n]) : null, $this->every_hours ? trans_choice(':n hour|:n hours', number_format($this->every_hours), ['n' => number_format($this->every_hours)]) : null,
+        ]))]);
     }
 }

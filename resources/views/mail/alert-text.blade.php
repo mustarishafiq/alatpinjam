@@ -1,4 +1,4 @@
-Hai {!! $person->name !!}. {!! $d['intro'] !!}
+{!! __('Hi :person. :d', ['person' => $person->name, 'd' => $d['intro']]) !!}
 
 @foreach (array_slice($d['rows'], 0, 20) as [$t, $s])
 - {!! $t !!}: {!! $s !!}
@@ -6,5 +6,5 @@ Hai {!! $person->name !!}. {!! $d['intro'] !!}
 
 {!! $d['button'] !!}: {!! $d['url'] !!}
 
-{!! config('app.name') !!}, untuk {!! $person->team->name !!}
-Berhenti terima e-mel ni: {!! $stop !!}
+{!! __('Sent for :team.', ['team' => $person->team->name]) !!}
+{!! __('Stop these e-mails:') !!} {!! $stop !!}

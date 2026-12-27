@@ -1,107 +1,158 @@
 # AlatPinjam
 
-Sistem untuk tahu siapa pegang alat, di mana, dan bila perlu pulang. Laravel 13, PHP 8.3 ke atas. Tiada langkah `npm`.
+Know who has each tool, where it is, and when it is due back. For workshops, building sites and any team that shares tools.
+
+![Home page with a map of who has which tool](docs/images/home-desktop.webp)
 
 <p>
-  <a href="https://ko-fi.com/mustarishafiq"><img src="docs/images/ko-fi.png" alt="Sokong di Ko-fi" width="160"></a>
+  <a href="https://ko-fi.com/mustarishafiq"><img src="docs/images/ko-fi.png" alt="Support me on Ko-fi" width="160"></a>
 </p>
 
-## Cuba di komputer sendiri
+## See it work
 
-Dengan Laravel Herd: letak folder ni dalam folder Herd, buka terminal di dalamnya, kemudian:
+<table>
+<tr>
+<td width="300"><img src="docs/images/borrow.gif" alt="Animation: borrowing a hammer on a phone, then seeing it on the map and in the activity feed" width="280"></td>
+<td>
+
+**Borrow a tool in a few taps.** Say where it is going and when it is due back. The map and the activity feed update at once.
+
+- Scan a QR code, NFC tag or barcode, or type the code engraved on the tool
+- Hand a tool straight to someone else, with a photo and GPS location if you want
+- Book tools ahead on a weekly calendar
+- Borrow a whole tool kit at once
+- Reminders in the app, by e-mail and on WhatsApp
+- Service schedules by date or by hours of use
+- Stock audits, damage reports and a monthly report
+- Import your tool list from Excel
+- One tablet in the store works as a kiosk for everyone
+- Many companies in one installation, each with its own data
+- English and Bahasa Melayu
+
+</td>
+</tr>
+</table>
+
+### On a phone
+
+| Home | Tools | Tool kit | Activity | Bahasa Melayu |
+| --- | --- | --- | --- | --- |
+| ![Home](docs/images/home-phone.webp) | ![Tool list](docs/images/tools-phone.webp) | ![Tool kit](docs/images/kit-phone.webp) | ![Activity feed](docs/images/activity-phone.webp) | ![Home in Malay](docs/images/malay-phone.webp) |
+
+### On a computer or tablet
+
+| Bookings | Monthly report | Store kiosk |
+| --- | --- | --- |
+| ![Weekly booking calendar](docs/images/bookings-desktop.webp) | ![Monthly report](docs/images/report-desktop.webp) | ![Tablet kiosk](docs/images/kiosk-desktop.webp) |
+
+The people, places and companies in these pictures are demo data.
+
+## Try it on your computer
+
+You need PHP 8.3 or newer and Composer. It is built with Laravel 13, and there is no `npm` step.
+
+With Laravel Herd: put this folder inside your Herd folder, open a terminal in it, then run:
 
 ```
 composer setup
 php artisan db:seed
 ```
 
-Buka `http://alatpinjam.test`. Tanpa Herd, jalankan `php artisan serve` dan buka `http://localhost:8000`.
-Tukar `APP_URL` dalam `.env` kepada alamat yang sama, sebab QR dan pautan jemputan guna alamat tu.
+Open `http://alatpinjam.test`. Without Herd, run `php artisan serve` and open `http://localhost:8000`.
+Set `APP_URL` in `.env` to the same address, because QR codes and invitation links use it.
 
-`db:seed` masukkan data contoh. Semua kata laluan: `katalaluan`
+`db:seed` adds the demo data. Every password is `password`.
 
-| E-mel | Peranan |
+| E-mail | Role |
 | --- | --- |
-| farid@contoh.test | Admin |
-| ali@contoh.test, abu@contoh.test, siti@contoh.test | Ahli |
+| farid@example.test | Admin |
+| ali@example.test, abu@example.test, siti@example.test | Member |
 
-Untuk mula kosong: `php artisan migrate:fresh`, kemudian daftar di `/daftar`.
+To start empty, run `php artisan migrate:fresh`, then register at `/daftar`.
 
-## Pasang di server
+## Languages
 
-1. `composer install --no-dev --optimize-autoloader`, dan halakan domain ke folder `public`.
-2. Dalam `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://...`, `SESSION_SECURE_COOKIE=true`, tetapan pangkalan data dan e-mel (`MAIL_*`).
-3. `php artisan key:generate`, `php artisan migrate --force`, `php artisan optimize`.
-4. Cron, untuk peringatan harian jam 8 pagi: `* * * * * cd /path/alatpinjam && php artisan schedule:run >/dev/null 2>&1`
-5. Kalau di belakang proxy atau Cloudflare, isi `TRUSTED_PROXIES`.
-6. Backup pangkalan data dan folder `storage/app/private`. Gambar ada di situ.
+The system starts in English. Each person can switch to Bahasa Melayu on the login page or in Account, and the kiosk has its own switch. Reminders, notices and e-mails use the language of the person who receives them. New people start with the language of the admin who added them.
 
-**HTTPS wajib** untuk kamera, NFC dan GPS dalam telefon. Tulis tag NFC hanya boleh dari Chrome di Android. iPhone boleh baca tag yang dah ditulis.
+To make Malay the default, set `APP_LOCALE=ms` in `.env`.
 
-SQLite cukup untuk satu syarikat. Untuk banyak syarikat, guna MySQL/MariaDB atau PostgreSQL.
+English text is in the code, and the Malay text is in `lang/ms.json`. The text in `public/js/app.js` has its own short list at the top of that file. Web addresses, such as `/alat`, are Malay in both languages.
 
-Peta guna jubin percuma OpenStreetMap, untuk trafik kecil sahaja. Kalau ramai pengguna, tukar `MAP_TILES` dan `MAP_CREDIT` kepada pembekal berbayar.
+## Install on a server
 
-## Import dari Excel
+1. Run `composer install --no-dev --optimize-autoloader`, and point the domain at the `public` folder.
+2. In `.env`, set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://...`, `SESSION_SECURE_COOKIE=true`, the database and the e-mail settings (`MAIL_*`).
+3. Run `php artisan key:generate`, `php artisan migrate --force` and `php artisan optimize`.
+4. Add this cron job for the 8 am reminders: `* * * * * cd /path/alatpinjam && php artisan schedule:run >/dev/null 2>&1`
+5. Behind a proxy or Cloudflare, fill in `TRUSTED_PROXIES`.
+6. Back up the database and the `storage/app/private` folder. Photos are kept there.
 
-Alat > Import dari Excel. Terima `.xlsx` dan `.csv` sehingga 5 MB, 5,000 baris dan 2,000 unit. Hanya lajur **Nama alat** wajib, dan tajuk English seperti Item, Qty dan Location dikenali. Senarai ditunjuk untuk disemak dulu sebelum disimpan. Kod yang dah ada dilangkau, jadi fail yang sama boleh dimuat naik semula kalau setiap baris ada kod.
+**HTTPS is required** for the camera, NFC and GPS on phones. NFC tags can only be written from Chrome on Android. An iPhone can read tags that are already written.
 
-Di server, pastikan `upload_max_filesize` dalam PHP sekurang-kurangnya `5M` (gambar perlukan `15M`), dan `zip` serta `xmlreader` dihidupkan.
+SQLite is enough for one company. For many companies, use MySQL/MariaDB or PostgreSQL.
 
-## Peringatan e-mel dan WhatsApp
+The map uses free OpenStreetMap tiles, which are for light traffic only. With many users, set `MAP_TILES` and `MAP_CREDIT` to a paid provider.
 
-Peringatan dihantar jam 8 pagi: sehari sebelum pulang, pada hari pulang, selepas 1, 3 dan 7 hari lewat, kemudian setiap minggu. Tekan **Ingatkan** untuk hantar terus. Status setiap mesej ada dalam Akaun > Peringatan. Cron di atas mesti berjalan. Rekod mesej dipadam selepas 90 hari.
+## Import from Excel
 
-**E-mel:** isi `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` dan `MAIL_FROM_ADDRESS`. Selagi `MAIL_MAILER=log`, tiada e-mel dihantar.
+Tools > Add > Import from Excel. It accepts `.xlsx` and `.csv` files up to 5 MB, 5,000 rows and 2,000 units. Only the **Tool name** column is required. Headings in English or Malay are recognised, such as Item, Qty, Location, Nama alat and Bilangan. You check the list before anything is saved. Codes that already exist are skipped, so you can upload the same file again if every row has a code.
 
-**WhatsApp rasmi Meta:** satu nombor dipakai untuk semua syarikat dalam app.
+On the server, set PHP's `upload_max_filesize` to at least `5M` (photos need `15M`), and turn on the `zip` and `xmlreader` extensions.
 
-1. Di developers.facebook.com, buat app jenis Business dan tambah WhatsApp. Daftar nombor dan cara bayaran.
-2. Di Business Settings, buat System User, beri akses kepada app dan akaun WhatsApp, kemudian jana token dengan kebenaran `whatsapp_business_messaging` dan `whatsapp_business_management`.
-3. Isi `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_ACCOUNT_ID` (WABA ID), `WHATSAPP_APP_SECRET`, dan `WHATSAPP_VERIFY_TOKEN` (apa-apa perkataan rawak pilihan sendiri). Lepas tu `php artisan optimize`.
-4. `php artisan alat:wa-templat` hantar 5 templat untuk kelulusan Meta. Tambah `--semak` untuk lihat statusnya. Peringatan hanya boleh keluar selepas templat berstatus APPROVED.
-5. Webhook: URL `https://domain/webhook/whatsapp`, verify token yang sama, dan langgan medan `messages`. Tanpa webhook, status Sampai dan Dibaca serta balasan BERHENTI tak akan direkod.
+## E-mail and WhatsApp reminders
 
-WhatsApp tutup dari awal untuk setiap orang, sebab Meta wajibkan persetujuan. Hidupkan dalam Akaun, atau admin tanda selepas orang tu setuju. Kalau dia balas BERHENTI, hanya dia boleh hidupkan semula. Kalau Meta tamatkan versi API, tukar `WHATSAPP_VERSION`.
+Reminders go out at 8 am: the day before a tool is due, on the due date, after 1, 3 and 7 days late, then every week. Press **Remind** to send one right away. The status of every message is in Account > Reminders. The cron job above must be running. Message records are deleted after 90 days.
 
-## Jadual servis
+**E-mail:** fill in `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM_ADDRESS`. No e-mail is sent while `MAIL_MAILER=log`.
 
-Buka alat > **Tambah jadual**. Boleh ikut masa (setiap 6 bulan), ikut meter jam (setiap 100 jam), atau mana yang sampai dulu. Satu jadual boleh terus dipakai untuk semua unit dengan nama yang sama.
+**WhatsApp, through Meta's official API:** one number serves every company in the app.
 
-- Alat yang ikut jam akan minta bacaan meter bila dipulangkan. Tak wajib, tapi kiraan jam hanya setepat bacaan terakhir.
-- **Tahan pinjaman kalau lewat servis** menghalang alat diambil sampai servis direkod. Alat yang sedang dipinjam tak terkesan.
-- Admin diingatkan bila servis dah dekat (7 hari, atau baki 10% jam), bila sampai masa, kemudian setiap minggu.
-- Kos dan resit hanya admin nampak. Semua rekod boleh dimuat turun sebagai CSV.
+1. At developers.facebook.com, create a Business app and add WhatsApp. Register a number and a payment method.
+2. In Business Settings, create a System User, give it access to the app and the WhatsApp account, then generate a token with the `whatsapp_business_messaging` and `whatsapp_business_management` permissions.
+3. Fill in `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_ACCOUNT_ID` (the WABA ID), `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` (any random word you choose). Then run `php artisan optimize`.
+4. `php artisan alat:wa-templat` sends 10 templates, 5 in each language, to Meta for approval. Add `--semak` to only see their status. Reminders can go out once their template is APPROVED.
+5. Webhook: use the URL `https://domain/webhook/whatsapp`, the same verify token, and subscribe to the `messages` field. Without the webhook, the Delivered and Read statuses and STOP replies are not recorded.
 
-## Set alat
+WhatsApp is off for everyone at first, because Meta requires consent. People turn it on in Account, or an admin ticks it after the person agrees. Someone who replies STOP (or BERHENTI) can only be turned back on by themselves. If Meta retires the API version, change `WHATSAPP_VERSION`.
 
-Alat > **Set alat**. Admin kumpulkan alat yang selalu dibawa bersama, contohnya "Set wiring", dan sesiapa boleh ambil semuanya sekali gus. Alat yang tak ada ditunjuk dan ditinggalkan. Bila pulang, tanda hanya alat yang betul-betul balik; yang tertinggal kekal pada peminjam. Setiap alat masih ada rekod sendiri, dan satu alat boleh ada dalam beberapa set. QR set boleh dicetak dan dilekat pada kotak.
+## Service schedules
 
-Set belum boleh ditempah, dan belum ada di kaunter tablet.
+Open a tool > **Add schedule**. A schedule can follow time (every 6 months), an hour meter (every 100 hours), or whichever comes first. One schedule can be applied to every unit with the same name.
 
-## Audit stok
+- Tools that follow hours ask for a meter reading when they are returned. It is optional, but the count is only as good as the last reading.
+- **Block loans when service is overdue** stops a tool from being borrowed until the service is recorded. Tools already on loan are not affected.
+- Admins are reminded when service is close (7 days, or 10% of the hours left), when it is due, then every week.
+- Only admins see costs and receipts. All records can be downloaded as CSV.
 
-Akaun > **Audit stok**. Pilih tempat dan scan alat satu-satu; kamera kekal terbuka. Beberapa admin boleh kira tempat yang sama serentak, dan kiraan yang belum siap boleh disambung kemudian.
+## Tool kits
 
-Bila ditamatkan, alat yang tak dijumpai boleh ditanda **Hilang** (tak boleh dipinjam), dan alat yang salah tempat boleh terus ditukar lokasinya. Alat yang sedang dipinjam atau diambil semasa audit tak dikira hilang. Bila alat dijumpai semula, tekan **Dah jumpa**. Setiap scan perlukan sambungan internet.
+Tools > **Tool kits**. Admins group tools that always travel together, such as a wiring kit, and anyone can borrow them all at once. Tools that are not available are shown and left out. On return, tick only what really came back; anything left behind stays with the borrower. Each tool still has its own record, and a tool can be in several kits. A kit's QR code can be printed for its box.
 
-## Laporan bulanan
+Kits cannot be booked yet, and they are not in the tablet kiosk yet.
 
-Laporan > **Laporan bulanan**. Tekan Cetak, dan pilih "Save as PDF" kalau nak simpan fail. Pinjaman dikira lewat pada bulan alat sepatutnya dipulangkan. Alat dicadangkan untuk diganti bila kos servis 12 bulan sampai separuh harga beli, atau rosak 3 kali. Isi **Harga beli** pada alat, atau lajur Harga seunit dalam Excel, supaya perbandingan tu boleh dibuat.
+## Stock audit
 
-## Kalau tag hilang
+Account > **Stock audit**. Choose a place and scan tools one by one; the camera stays open. Several admins can count the same place together, and an unfinished count can be continued later.
 
-Setiap alat ada kod tetap, contohnya `HMR-001`. Ukir atau cat kod tu pada alat. QR, NFC atau barkod kilang cuma cara cepat untuk buka rekod yang sama. Bila tag hilang, tekan **Ganti tag**, dan tag lama terus tak boleh dipakai.
+When you finish, tools that were not found can be marked **Lost** (they cannot be borrowed), and tools in the wrong place can be moved in the records. Tools on loan, or borrowed during the audit, are not counted as missing. When a lost tool turns up, press **Found it**. Every scan needs an internet connection.
 
-## Kaunter tablet
+## Monthly report
 
-Akaun > Tempat dan kaunter > **Hidupkan kaunter tablet**, kemudian buka pautannya pada tablet di stor. Pautan tu sendiri ialah kunci, jadi jangan kongsi. Orang yang ada PIN perlu masukkan PIN bila ambil alat. Pengimbas barkod USB atau Bluetooth boleh terus dipakai.
+Reports > **Monthly report**. Press Print, and choose "Save as PDF" to keep a file. A loan counts as late in the month the tool was due. A tool is suggested for replacement when 12 months of service cost half its purchase price, or when it broke 3 times. Fill in **Purchase price** on the tool, or the Unit price column in Excel, to make that comparison possible.
 
-## Belum ada
+## When a tag is lost
 
-- Bayaran langganan untuk pelanggan SaaS.
-- Jejak GPS, RFID atau Bluetooth secara langsung. Lokasi dalam peta ialah lokasi terakhir yang direkod.
+Every tool has a permanent code, such as `HMR-001`. Engrave or paint it on the tool. QR, NFC and factory barcodes are only quick ways to open the same record. When a tag is lost, press **Replace tag**, and the old tag stops working at once.
 
-## Untuk programmer
+## Tablet kiosk
 
-Peraturan ambil, pulang, alih dan tempah: `app/Support/ToolDesk.php`. Pengasingan data syarikat: `BelongsToTeam` dan `SetTenant`. Ujian: `composer test`.
+Account > Places and kiosks > **Turn on tablet kiosk**, then open its link on the tablet in the store. The link itself is the key, so do not share it. People with a PIN must enter it to borrow. USB and Bluetooth barcode scanners work without setup.
+
+## Not included yet
+
+- Subscription payments for SaaS customers.
+- Live GPS, RFID or Bluetooth tracking. The map shows the last recorded location.
+
+## For developers
+
+The rules for borrowing, returning, handing over and booking are in `app/Support/ToolDesk.php`. Company data is kept apart by `BelongsToTeam` and `SetTenant`. Run the tests with `composer test`; they check Malay text, and `LanguageTest` checks English and that every text has a translation.

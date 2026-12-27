@@ -23,7 +23,7 @@ class PlaceController extends Controller
         $d['photo'] = Photos::store($r->file('photo'));
         Location::create($d);
 
-        return redirect()->route('places')->with('ok', "{$d['name']} dah ditambah.");
+        return redirect()->route('places')->with('ok', __(':d added.', ['d' => $d['name']]));
     }
 
     public function update(Request $r, Location $location)
@@ -35,18 +35,18 @@ class PlaceController extends Controller
         }
         $location->update($d);
 
-        return redirect()->route('places')->with('ok', 'Dah disimpan.');
+        return redirect()->route('places')->with('ok', __('Saved.'));
     }
 
     public function destroy(Location $location)
     {
         if (Item::where('location_id', $location->id)->orWhere('home_id', $location->id)->exists() || Loan::open()->where('location_id', $location->id)->exists()) {
-            return back()->withErrors(['alat' => "Masih ada alat di {$location->name}. Pindahkan dulu sebelum padam."]);
+            return back()->withErrors(['alat' => __('There are still tools at :location. Move them before deleting it.', ['location' => $location->name])]);
         }
         Photos::drop($location->photo);
         $location->delete();
 
-        return redirect()->route('places')->with('ok', "{$location->name} dah dipadam.");
+        return redirect()->route('places')->with('ok', __(':location deleted.', ['location' => $location->name]));
     }
 
     /** Hidupkan kaunter, tukar pautan, atau tutup. */
@@ -55,7 +55,7 @@ class PlaceController extends Controller
         $on = $r->boolean('on');
         $location->update(['kiosk_token' => $on ? Str::random(40) : null]);
 
-        return back()->with('ok', $on ? 'Pautan kaunter dah sedia. Buka pada tablet di stor.' : 'Kaunter dah ditutup.');
+        return back()->with('ok', $on ? __('The kiosk link is ready. Open it on the tablet in the store.') : __('Kiosk closed.'));
     }
 
     private function input(Request $r, ?Location $l = null): array

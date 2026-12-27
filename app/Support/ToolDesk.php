@@ -27,16 +27,16 @@ class ToolDesk
         return DB::transaction(function () use ($item, $to, $due, $d, $by) {
             $item = $this->lock($item);
             if ($item->openLoan) {
-                $this->no("{$item->name} dah diambil {$item->openLoan->user->name}.");
+                $this->no(__(':item was already taken by :user.', ['item' => $item->name, 'user' => $item->openLoan->user->name]));
             }
             if ($item->status !== 'ready') {
-                $this->no("{$item->name} sedang dibaiki.");
+                $this->no(__(':item is being repaired.', ['item' => $item->name]));
             }
             if ($item->lost_at) {
-                $this->no("{$item->name} ditanda hilang. Kemas kini lokasinya dulu kalau dah jumpa.");
+                $this->no(__(':item is marked lost. Update its location first if you found it.', ['item' => $item->name]));
             }
             if ($item->blocked()) {
-                $this->no("{$item->name} perlu diservis dulu sebelum boleh dipinjam.");
+                $this->no(__(':item needs a service before it can be borrowed.', ['item' => $item->name]));
             }
 
             return $this->open($item, $to, $due, $d, $by, 'taken');
@@ -72,15 +72,15 @@ class ToolDesk
     {
         return DB::transaction(function () use ($item, $to, $due, $d, $by) {
             $item = $this->lock($item);
-            $old = $item->openLoan ?? $this->no("{$item->name} dah dipulangkan.");
+            $old = $item->openLoan ?? $this->no(__(':item has been returned.', ['item' => $item->name]));
             if ($old->user_id === $to->id) {
-                $this->no("{$item->name} memang ada pada {$to->name}.");
+                $this->no(__(':item is already with :to.', ['item' => $item->name, 'to' => $to->name]));
             }
             $this->guardBookings($item, $to, $due);
             $old->update(['returned_at' => now(), 'open_key' => null]);
             $d['location_id'] ??= $old->location_id;
             $loan = $this->open($item->refresh(), $to, $due, $d, $by, 'handed', $old->user_id);
-            Notice::tell($old->user_id, "{$to->name} dah ambil alih {$item->name}", route('items.show', $item, false));
+            Notice::tell($old->user, fn () => __(':to took over :item', ['to' => $to->name, 'item' => $item->name]), route('items.show', $item, false));
 
             return $loan;
         });
@@ -90,13 +90,13 @@ class ToolDesk
     {
         DB::transaction(function () use ($item, $d, $by, $broken) {
             $item = $this->lock($item);
-            $loan = $item->openLoan ?? $this->no("{$item->name} dah dipulangkan.");
+            $loan = $item->openLoan ?? $this->no(__(':item has been returned.', ['item' => $item->name]));
             if (isset($d['loan']) && $d['loan'] !== $loan->id) {
-                $this->no('Dah bertukar tangan. Muat semula dan cuba lagi.');
+                $this->no(__('It has changed hands. Reload and try again.'));
             }
             if (isset($d['meter'])) {
                 if ($d['meter'] < (int) $item->meter) {
-                    $this->no('Bacaan meter terakhir ialah '.number_format($item->meter).' jam. Semak semula bacaan yang kau isi.');
+                    $this->no(__('The last meter reading was :n hours. Check the reading you entered.', ['n' => number_format($item->meter)]));
                 }
                 $item->update(['meter' => $d['meter']]);
             }
@@ -152,7 +152,7 @@ class ToolDesk
         DB::transaction(function () use ($item, $by, $d) {
             $item = $this->lock($item);
             if ($item->openLoan) {
-                $this->no("Pulangkan {$item->name} dulu, lepas tu pilih Ada rosak.");
+                $this->no(__('Return :item first, then choose Damaged.', ['item' => $item->name]));
             }
             $item->update(['status' => 'repair']);
             $this->log($item, $by->id, 'broken', $d + ['location_id' => $item->location_id]);
@@ -163,7 +163,7 @@ class ToolDesk
     {
         DB::transaction(function () use ($item, $by) {
             $item = $this->lock($item);
-            $item->status === 'repair' || $this->no("{$item->name} tak ditanda rosak.");
+            $item->status === 'repair' || $this->no(__(':item is not marked as damaged.', ['item' => $item->name]));
             $item->update(['status' => 'ready']);
             $this->log($item, $by->id, 'fixed', ['location_id' => $item->home_id ?? $item->location_id]);
             $this->tellNext($item);
@@ -180,9 +180,9 @@ class ToolDesk
             $hours = isset($d['hours']) ? (int) $d['hours'] : null;
             $plans = $item->plans()->whereKey($d['plans'] ?? [])->get();
             $work = $plans->pluck('name')->push($d['other'] ?? null)->filter()->implode(', ');
-            $work !== '' || $this->no('Pilih atau tulis servis apa yang dibuat.');
+            $work !== '' || $this->no(__('Choose or write what service was done.'));
             if ($hours === null && $plans->contains(fn ($p) => $p->every_hours !== null)) {
-                $this->no('Isi bacaan meter jam, supaya servis seterusnya boleh dikira.');
+                $this->no(__('Fill in the hour meter so the next service can be worked out.'));
             }
             foreach ($plans as $p) {
                 // Rekod lama yang baru dimasukkan tak mengundurkan jadual semasa.
@@ -213,18 +213,18 @@ class ToolDesk
     {
         return DB::transaction(function () use ($item, $for, $from, $to, $locationId) {
             $item = $this->lock($item);
-            $item->status === 'retired' && $this->no('Alat ni dah disimpan.');
-            $item->lost_at && $this->no("{$item->name} ditanda hilang.");
+            $item->status === 'retired' && $this->no(__('This tool is retired.'));
+            $item->lost_at && $this->no(__(':item is marked lost.', ['item' => $item->name]));
             $loan = $item->openLoan;
             if ($loan && $loan->isLate()) {
-                $this->no("{$item->name} masih belum dipulangkan oleh {$loan->user->name}.");
+                $this->no(__(':item has not been returned by :user yet.', ['item' => $item->name, 'user' => $loan->user->name]));
             }
             if ($loan && $loan->due_on->gte($from)) {
-                $this->no("{$loan->user->name} pakai hingga ".tarikh($loan->due_on).'. Pilih tarikh selepas tu.');
+                $this->no(__(':user has it until :date. Choose a later date.', ['user' => $loan->user->name, 'date' => tarikh($loan->due_on)]));
             }
             $clash = $this->clash($item, $from, $to)->first();
             if ($clash) {
-                $this->no("{$clash->user->name} dah tempah ".tarikh($clash->starts_on).' hingga '.tarikh($clash->ends_on).'.');
+                $this->no(__(':user has booked it from :date to :date2.', ['user' => $clash->user->name, 'date' => tarikh($clash->starts_on), 'date2' => tarikh($clash->ends_on)]));
             }
 
             return Booking::create(['item_id' => $item->id, 'user_id' => $for->id, 'location_id' => $locationId, 'starts_on' => $from, 'ends_on' => $to]);
@@ -234,7 +234,7 @@ class ToolDesk
     /** Buat perkara sama pada setiap alat, kemudian jadikan satu cerita dalam aktiviti. */
     private function together(Kit $kit, Collection $items, string $type, callable $do): int
     {
-        $items->isEmpty() && $this->no('Pilih sekurang-kurangnya satu alat.');
+        $items->isEmpty() && $this->no(__('Choose at least one tool.'));
 
         return DB::transaction(function () use ($kit, $items, $type, $do) {
             $made = [];
@@ -260,7 +260,7 @@ class ToolDesk
     private function open(Item $item, User $to, CarbonInterface $due, array $d, ?User $by, string $type, ?int $from = null): Loan
     {
         if ($due->lt(today())) {
-            $this->no('Tarikh pulang tak boleh sebelum hari ini.');
+            $this->no(__('The return date cannot be before today.'));
         }
         $this->guardBookings($item, $to, $due);
         Booking::where('item_id', $item->id)->where('user_id', $to->id)->where('status', 'active')
@@ -280,8 +280,8 @@ class ToolDesk
         $b = $this->clash($item, today(), $due)->where('user_id', '!=', $to->id)->first();
         if ($b) {
             $this->no($b->starts_on->gt(today())
-                ? "{$b->user->name} dah tempah mulai ".tarikh($b->starts_on).'. Pilih tarikh pulang sebelum tu.'
-                : "{$b->user->name} dah tempah hingga ".tarikh($b->ends_on).'.');
+                ? __(':user has booked it from :date. Choose an earlier return date.', ['user' => $b->user->name, 'date' => tarikh($b->starts_on)])
+                : __(':user has booked it until :date.', ['user' => $b->user->name, 'date' => tarikh($b->ends_on)]));
         }
     }
 
@@ -314,13 +314,13 @@ class ToolDesk
         }
         $url = route('items.show', $item, false);
         foreach (Wait::with('user')->where('item_id', $item->id)->get() as $w) {
-            Notice::tell($w->user_id, "{$item->name} dah boleh diambil", $url);
+            Notice::tell($w->user, fn () => __(':item is ready to borrow', ['item' => $item->name]), $url);
             Alerts::ready($w->user, $item);
             $w->delete();
         }
         $b = $this->clash($item, today(), today()->addDay())->first();
         if ($b) {
-            if (Notice::tell($b->user_id, "{$item->name} yang kau tempah dah sedia", $url, "sedia-{$b->id}")) {
+            if (Notice::tell($b->user, fn () => __(':item, which you booked, is ready', ['item' => $item->name]), $url, "sedia-{$b->id}")) {
                 Alerts::ready($b->user, $item, "sedia-{$b->id}");
             }
         }

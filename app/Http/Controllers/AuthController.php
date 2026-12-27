@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\SetLocale;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class AuthController extends Controller
     {
         $d = $r->validate(['email' => 'required|email', 'password' => 'required|string']);
         if (! Auth::attempt(['email' => Str::lower($d['email']), 'password' => $d['password'], 'active' => true], true)) {
-            throw ValidationException::withMessages(['email' => 'E-mel atau kata laluan tak betul.']);
+            throw ValidationException::withMessages(['email' => __('Wrong e-mail or password.')]);
         }
         $r->session()->regenerate();
 
@@ -73,12 +74,12 @@ class AuthController extends Controller
         Password::sendResetLink(['email' => Str::lower($d['email']), 'active' => true]);
 
         // Jawapan sama untuk semua, supaya orang luar tak boleh semak e-mel siapa yang wujud.
-        return back()->with('ok', 'Kalau e-mel tu berdaftar, pautan dah dihantar.');
+        return back()->with('ok', __('If that e-mail is registered, a link has been sent.'));
     }
 
     public function reset(Request $r, string $token)
     {
-        return view('auth.password', ['action' => route('password.save'), 'token' => $token, 'email' => $r->query('email'), 'title' => 'Kata laluan baru']);
+        return view('auth.password', ['action' => route('password.save'), 'token' => $token, 'email' => $r->query('email'), 'title' => __('New password')]);
     }
 
     public function saveReset(Request $r)
@@ -88,22 +89,25 @@ class AuthController extends Controller
         $d['email'] = Str::lower($d['email']);
         $ok = Password::reset($d, fn (User $u, string $p) => $u->forceFill(['password' => $p, 'remember_token' => Str::random(60)])->save());
         if ($ok !== Password::PASSWORD_RESET) {
-            throw ValidationException::withMessages(['email' => 'Pautan ni dah tamat atau e-mel tak sepadan.']);
+            throw ValidationException::withMessages(['email' => __('This link has expired or the e-mail does not match.')]);
         }
 
-        return redirect()->route('login')->with('ok', 'Kata laluan dah ditukar. Sila masuk.');
+        return redirect()->route('login')->with('ok', __('Your password has been changed. Please log in.'));
     }
 
-    public function invite(string $token)
+    public function invite(Request $r, string $token)
     {
         $u = $this->invited($token);
+        app()->setLocale(SetLocale::chosen($r) ?? $u->preferredLocale());
 
-        return view('auth.password', ['action' => route('invite', $token), 'token' => null, 'email' => $u->email, 'title' => "Hai {$u->name}", 'team' => $u->team->name]);
+        return view('auth.password', ['action' => route('invite', $token), 'token' => null, 'email' => $u->email, 'title' => __('Hi :u', ['u' => $u->name]), 'team' => $u->team->name]);
     }
 
     public function accept(Request $r, string $token)
     {
         $u = $this->invited($token);
+        $u->locale = SetLocale::chosen($r) ?? $u->locale;
+        app()->setLocale($u->preferredLocale());
         $r->merge(['email' => Str::lower((string) $r->input('email'))]);
         $d = $r->validate([
             'email' => ['required', 'email', 'max:190', Rule::unique('users')->ignore($u->id)],
@@ -121,7 +125,7 @@ class AuthController extends Controller
     private function invited(string $token): User
     {
         return User::with('team')->where('invite_hash', hash('sha256', $token))->where('invite_expires_at', '>', now())->where('active', true)->firstOr(
-            fn () => abort(404, 'Pautan ni dah tamat atau dah digunakan. Minta pautan baru daripada admin.')
+            fn () => abort(404, __('This link has expired or was already used. Ask the admin for a new one.'))
         );
     }
 }

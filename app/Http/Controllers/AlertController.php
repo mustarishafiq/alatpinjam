@@ -23,7 +23,7 @@ class AlertController extends Controller
         return view('alerts', [
             'ways' => [
                 ['wa', 'WhatsApp', 'wa', WhatsApp::ready(), $people->filter(fn ($u) => $u->wa_on && $u->phone)->count(), $count('wa', false), $count('wa', true), $me->wa_on && $me->phone],
-                ['mail', 'E-mel', 'mel', Alerts::mailReady(), $people->filter(fn ($u) => $u->mail_on && $u->email)->count(), $count('mail', false), $count('mail', true), $me->mail_on],
+                ['mail', __('E-mail'), 'mel', Alerts::mailReady(), $people->filter(fn ($u) => $u->mail_on && $u->email)->count(), $count('mail', false), $count('mail', true), $me->mail_on],
             ],
             'total' => $people->count(), 'list' => Outbox::with('user')->latest('id')->simplePaginate(30),
         ]);
@@ -33,8 +33,8 @@ class AlertController extends Controller
     {
         $ch = $r->validate(['channel' => 'required|in:wa,mail'])['channel'];
 
-        return Alerts::test($r->user(), $ch) ? back()->with('ok', 'Mesej ujian sedang dihantar kepada kau. Muat semula halaman ni untuk lihat statusnya.')
-            : back()->withErrors(['alat' => 'Hidupkan peringatan ni dalam Akaun kau dulu, dan pastikan nombor atau e-mel betul.']);
+        return Alerts::test($r->user(), $ch) ? back()->with('ok', __('The test message is on its way to you. Reload this page to see its status.'))
+            : back()->withErrors(['alat' => __('Turn on these reminders in your Account first, and check that the number or e-mail is right.')]);
     }
 
     public function stop(Request $r, int $id)
@@ -99,7 +99,7 @@ class AlertController extends Controller
         }
     }
 
-    /** Satu nombor dipakai untuk semua syarikat, jadi BERHENTI terpakai pada setiap akaun dengan nombor tu. */
+    /** Satu nombor dipakai untuk semua syarikat, jadi STOP terpakai pada setiap akaun dengan nombor tu. */
     private function reply(array $m): void
     {
         $from = (string) ($m['from'] ?? '');

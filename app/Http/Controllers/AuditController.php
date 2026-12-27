@@ -47,17 +47,17 @@ class AuditController extends Controller
         $q = ItemController::clean($d['q'] ?? '');
         $item = isset($d['item']) ? Item::findOrFail($d['item']) : ItemController::find($q);
         if (! $item) {
-            $why = "Kod \"$q\" tak ada dalam sistem.";
+            $why = __('Code ":q" is not in the system.', ['q' => $q]);
 
             return $r->expectsJson() ? response()->json(['message' => $why], 422) : back()->withErrors(['alat' => $why]);
         }
         [$row, $new] = $this->check->mark($audit, $item, $here);
         $rows = $audit->rows();
         $text = match (true) {
-            ! $here => "{$item->name} {$item->code} dibuang daripada senarai dijumpai",
-            ! $new => "{$item->name} {$item->code} dah dikira",
-            $row->expected => "{$item->name} {$item->code} ada",
-            default => "{$item->name} {$item->code} ada, tapi rekodnya di tempat lain",
+            ! $here => __(':item :code removed from the found list', ['item' => $item->name, 'code' => $item->code]),
+            ! $new => __(':item :code already counted', ['item' => $item->name, 'code' => $item->code]),
+            $row->expected => __(':item :code is here', ['item' => $item->name, 'code' => $item->code]),
+            default => __(':item :code is here, but its record is somewhere else', ['item' => $item->name, 'code' => $item->code]),
         };
         if (! $r->expectsJson()) {
             return redirect()->route('audit.show', $audit)->with('ok', "$text.");
@@ -85,14 +85,14 @@ class AuditController extends Controller
         $d = $r->validate(['lost' => 'nullable|array', 'lost.*' => 'integer']);
         $this->check->close($audit, $r->user(), array_map('intval', $d['lost'] ?? []), $r->boolean('fix'));
 
-        return redirect()->route('audit.show', $audit)->with('ok', "Audit {$audit->place} dah tamat.");
+        return redirect()->route('audit.show', $audit)->with('ok', __('The audit of :place is finished.', ['place' => $audit->place]));
     }
 
     public function destroy(Audit $audit)
     {
-        abort_if($audit->closed_at !== null, 403, 'Audit yang dah tamat tak boleh dipadam.');
+        abort_if($audit->closed_at !== null, 403, __('A finished audit cannot be deleted.'));
         $audit->delete();
 
-        return redirect()->route('audit')->with('ok', 'Audit dah dibatalkan. Tiada rekod alat yang berubah.');
+        return redirect()->route('audit')->with('ok', __('The audit was cancelled. No tool records changed.'));
     }
 }

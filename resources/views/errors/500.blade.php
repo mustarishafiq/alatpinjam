@@ -1,1 +1,1 @@
-<x-error h="Ada masalah di pihak kami" p="Data kau selamat. Cuba lagi sekejap." />
+<x-error :h="__('Something went wrong on our side')" :p="__('Your data is safe. Try again shortly.')" />

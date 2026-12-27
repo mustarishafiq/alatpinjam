@@ -72,7 +72,7 @@ class StockCheck
                 if ($r->result === 'found') {
                     $this->desk->seen($i, $by, $r->found_at);
                 } elseif ($r->result === 'extra' && $fix && ! $i->openLoan && $i->status !== 'retired') {
-                    $this->desk->move($i, $by, ['location_id' => $audit->location_id, 'note' => 'Dijumpai masa audit stok']);
+                    $this->desk->move($i, $by, ['location_id' => $audit->location_id, 'note' => __('Found during the stock audit')]);
                 } elseif ($r->result === 'missing' && in_array($i->id, $lost, true)) {
                     $this->desk->lose($i, $by);
                 }
@@ -89,12 +89,12 @@ class StockCheck
         $loan = $i->openLoan;
         if ($r->found_at) {
             return $r->expected || ($here && ! $loan && $i->status !== 'retired') ? ['result' => 'found', 'was' => null]
-                : ['result' => 'extra', 'was' => $loan ? "Rekod kata ada pada {$loan->user->name}" : ($i->status === 'retired' ? 'Rekod kata dah disimpan' : 'Rekod: '.($i->location?->name ?? 'lokasi belum direkod'))];
+                : ['result' => 'extra', 'was' => $loan ? __('Recorded as with :user', ['user' => $loan->user->name]) : ($i->status === 'retired' ? __('Recorded as retired') : __('Record: :x', ['x' => ($i->location?->name ?? __('no location recorded'))]))];
         }
 
         return match (true) {
-            ! $here || $i->status === 'retired' || ($loan && $loan->taken_at->gte($audit->created_at)) => ['result' => 'moved', 'was' => $loan ? "Diambil {$loan->user->name}" : $i->location?->name],
-            $loan !== null => ['result' => 'out', 'was' => "Dipinjam {$loan->user->name}"],
+            ! $here || $i->status === 'retired' || ($loan && $loan->taken_at->gte($audit->created_at)) => ['result' => 'moved', 'was' => $loan ? __('Taken by :user', ['user' => $loan->user->name]) : $i->location?->name],
+            $loan !== null => ['result' => 'out', 'was' => __('Borrowed by :user', ['user' => $loan->user->name])],
             default => ['result' => 'missing', 'was' => null],
         };
     }
@@ -105,7 +105,7 @@ class StockCheck
         // Bilangan baris tak boleh diharap: MariaDB pulangkan 0 kalau masa yang ditulis sama.
         Audit::whereKey($audit->id)->update(['updated_at' => now()]);
         if (! Audit::whereKey($audit->id)->whereNull('closed_at')->lockForUpdate()->exists()) {
-            throw ValidationException::withMessages(['alat' => 'Audit ni dah ditamatkan.']);
+            throw ValidationException::withMessages(['alat' => __('This audit is already finished.')]);
         }
     }
 }

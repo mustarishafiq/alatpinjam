@@ -10,7 +10,7 @@ class Location extends Model
 {
     use BelongsToTeam;
 
-    public const KINDS = ['stor' => 'Stor', 'site' => 'Site', 'bengkel' => 'Bengkel'];
+    public const KINDS = ['stor' => 'Store', 'site' => 'Site', 'bengkel' => 'Workshop'];
 
     protected $guarded = ['id'];
 

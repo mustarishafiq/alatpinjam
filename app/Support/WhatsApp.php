@@ -11,24 +11,33 @@ use Illuminate\Support\Str;
 /** WhatsApp Cloud API rasmi Meta. Di luar 24 jam perbualan, hanya templat yang diluluskan boleh dihantar. */
 class WhatsApp
 {
-    /** Templat yang perlu diluluskan Meta. Nombor dalam {{ }} ialah susunan nilai dalam Alerts. */
+    /** Templat yang perlu diluluskan Meta, dalam setiap bahasa. Nombor dalam {{ }} ialah susunan nilai dalam Alerts. */
     public const TEMPLATES = [
-        'pulang' => ["Hai {{1}}, ini peringatan pulang alat daripada {{2}}.\n\n{{3}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Bengkel Jaya', 'Hammer HMR-001 (Pulang esok)']],
-        'lewat' => ["Hai {{1}}, ada alat {{2}} yang lewat dipulangkan.\n\n{{3}}.\n\nBuka app untuk lihat lokasi terakhir. Balas BERHENTI kalau tak mahu terima peringatan lagi.", ['Farid', 'Bengkel Jaya', 'Hammer HMR-001 pada Ali (Lewat 2 hari)']],
-        'minta' => ["Hai {{1}}, {{2}} dari {{3}} minta kau pulangkan alat ini: {{4}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Farid', 'Bengkel Jaya', 'Hammer HMR-001']],
-        'servis' => ["Hai {{1}}, ada alat {{2}} yang perlu diservis.\n\n{{3}}.\n\nBuka app untuk rekod servis. Balas BERHENTI kalau tak mahu terima peringatan lagi.", ['Farid', 'Bengkel Jaya', 'Genset GEN-001 tukar minyak (Servis esok)']],
-        'sedia' => ["Hai {{1}}, alat yang kau tunggu di {{2}} dah sedia: {{3}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Bengkel Jaya', 'Hammer HMR-001']],
+        'en' => [
+            'pulang' => ["Hi {{1}}, this is a return reminder from {{2}}.\n\n{{3}}.\n\nReply STOP if you do not want these reminders.", ['Ali', 'Jaya Workshop', 'Hammer HMR-001 (Due tomorrow)']],
+            'lewat' => ["Hi {{1}}, some tools at {{2}} are overdue.\n\n{{3}}.\n\nOpen the app to see their last location. Reply STOP if you do not want these reminders.", ['Farid', 'Jaya Workshop', 'Hammer HMR-001 with Ali (2 days late)']],
+            'minta' => ["Hi {{1}}, {{2}} from {{3}} asked you to return this tool: {{4}}.\n\nReply STOP if you do not want these reminders.", ['Ali', 'Farid', 'Jaya Workshop', 'Hammer HMR-001']],
+            'servis' => ["Hi {{1}}, some tools at {{2}} need service.\n\n{{3}}.\n\nOpen the app to record the service. Reply STOP if you do not want these reminders.", ['Farid', 'Jaya Workshop', 'Generator GEN-001 oil change (Service due tomorrow)']],
+            'sedia' => ["Hi {{1}}, the tool you were waiting for at {{2}} is ready: {{3}}.\n\nReply STOP if you do not want these reminders.", ['Ali', 'Jaya Workshop', 'Hammer HMR-001']],
+        ],
+        'ms' => [
+            'pulang' => ["Hai {{1}}, ini peringatan pulang alat daripada {{2}}.\n\n{{3}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Bengkel Jaya', 'Hammer HMR-001 (Pulang esok)']],
+            'lewat' => ["Hai {{1}}, ada alat {{2}} yang lewat dipulangkan.\n\n{{3}}.\n\nBuka app untuk lihat lokasi terakhir. Balas BERHENTI kalau tak mahu terima peringatan lagi.", ['Farid', 'Bengkel Jaya', 'Hammer HMR-001 pada Ali (Lewat 2 hari)']],
+            'minta' => ["Hai {{1}}, {{2}} dari {{3}} minta kau pulangkan alat ini: {{4}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Farid', 'Bengkel Jaya', 'Hammer HMR-001']],
+            'servis' => ["Hai {{1}}, ada alat {{2}} yang perlu diservis.\n\n{{3}}.\n\nBuka app untuk rekod servis. Balas BERHENTI kalau tak mahu terima peringatan lagi.", ['Farid', 'Bengkel Jaya', 'Genset GEN-001 tukar minyak (Servis esok)']],
+            'sedia' => ["Hai {{1}}, alat yang kau tunggu di {{2}} dah sedia: {{3}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Bengkel Jaya', 'Hammer HMR-001']],
+        ],
     ];
 
     /** Had kadar atau gangguan sementara di pihak Meta. */
     private const RETRY = [1, 2, 4, 80007, 130429, 131000, 131016, 131056, 133004];
 
     private const WHY = [
-        10 => 'Token tiada kebenaran whatsapp_business_messaging.', 190 => 'Token WhatsApp dah tamat atau tak sah.', 368 => 'Akaun WhatsApp disekat Meta.',
-        131026 => 'Nombor ni tak boleh terima mesej, mungkin tiada WhatsApp.', 131030 => 'Nombor ni belum ada dalam senarai ujian Meta.',
-        131031 => 'Akaun WhatsApp dikunci Meta.', 131042 => 'Ada masalah bayaran pada akaun Meta.', 131049 => 'Meta tahan mesej ni supaya penerima tak terlalu banyak mesej.',
-        131050 => 'Penerima dah berhenti menerima mesej.', 132000 => 'Bilangan nilai dalam templat tak sama.', 132001 => 'Templat belum wujud atau belum diluluskan.',
-        132015 => 'Templat dihentikan sementara oleh Meta.', 132016 => 'Templat dah ditutup oleh Meta.', 133010 => 'Nombor WhatsApp belum didaftarkan.',
+        10 => 'The token lacks the whatsapp_business_messaging permission.', 190 => 'The WhatsApp token has expired or is invalid.', 368 => 'The WhatsApp account is blocked by Meta.',
+        131026 => 'This number cannot receive messages. It may not have WhatsApp.', 131030 => 'This number is not in the Meta test list yet.',
+        131031 => 'The WhatsApp account is locked by Meta.', 131042 => 'There is a payment problem on the Meta account.', 131049 => 'Meta held this message back so the receiver does not get too many.',
+        131050 => 'The receiver has stopped receiving messages.', 132000 => 'The number of template values does not match.', 132001 => 'The template does not exist or is not approved yet.',
+        132015 => 'The template is paused by Meta.', 132016 => 'The template was disabled by Meta.', 133010 => 'The WhatsApp number is not registered yet.',
     ];
 
     public static function ready(): bool
@@ -42,13 +51,13 @@ class WhatsApp
     }
 
     /** @param list<string> $values */
-    public static function send(string $to, string $kind, array $values, string $ref): string
+    public static function send(string $to, string $kind, string $lang, array $values, string $ref): string
     {
         try {
             $r = self::http()->post(config('services.whatsapp.phone_id').'/messages', [
                 'messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $to, 'type' => 'template',
                 'template' => [
-                    'name' => self::template($kind), 'language' => ['code' => config('services.whatsapp.lang')],
+                    'name' => self::template($kind), 'language' => ['code' => $lang],
                     'components' => [['type' => 'body', 'parameters' => array_map(fn ($v) => ['type' => 'text', 'text' => self::value($v)], $values)]],
                 ],
                 'biz_opaque_callback_data' => $ref,
@@ -56,7 +65,7 @@ class WhatsApp
         } catch (ConnectionException $e) {
             // cURL 6 dan 7: tak sempat sambung langsung. Selain tu mesej mungkin dah diterima, jadi jangan hantar dua kali.
             $never = (bool) preg_match('/cURL error [67]:/', $e->getMessage());
-            throw new SendFailed($never ? 'Tak dapat sambung ke Meta.' : 'Sambungan terputus. Tak pasti sama ada mesej sampai.', $never);
+            throw new SendFailed($never ? 'Could not connect to Meta.' : 'The connection dropped. It is not clear whether the message arrived.', $never);
         }
         if ($r->failed() || ! ($id = $r->json('messages.0.id'))) {
             throw self::problem($r);
@@ -73,7 +82,7 @@ class WhatsApp
 
     public static function why(int $code, ?string $title = null): string
     {
-        return Str::limit((self::WHY[$code] ?? 'Meta tolak mesej ni'.($title ? ": $title" : '.')).($code ? " (kod $code)" : ''), 250);
+        return Str::limit((self::WHY[$code] ?? 'Meta rejected this message'.($title ? ": $title" : '.')).($code ? " (code $code)" : ''), 250);
     }
 
     public static function problem(Response $r): SendFailed

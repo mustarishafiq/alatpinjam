@@ -1,1 +1,1 @@
-<div class="gps"><button type="button" class="btn halus" data-gps><x-ico n="gps" s="20" /><span>Rekod lokasi GPS sekali</span></button><input type="hidden" name="lat"><input type="hidden" name="lng"></div>
+<div class="gps"><button type="button" class="btn halus" data-gps><x-ico n="gps" s="20" /><span>{{ __('Record GPS location once') }}</span></button><input type="hidden" name="lat"><input type="hidden" name="lng"></div>

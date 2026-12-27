@@ -55,12 +55,12 @@ class KitController extends Controller
     {
         $kit->delete();
 
-        return redirect()->route('kits')->with('ok', "{$kit->name} dah dipadam. Alat di dalamnya kekal.");
+        return redirect()->route('kits')->with('ok', __(':kit deleted. Its tools are kept.', ['kit' => $kit->name]));
     }
 
     public function label(Kit $kit)
     {
-        return view('items.labels', ['back' => route('kits.show', $kit), 'labels' => collect([['code' => $kit->name, 'name' => $kit->items()->count().' alat', 'qr' => ItemController::qr($kit->url())]])]);
+        return view('items.labels', ['back' => route('kits.show', $kit), 'labels' => collect([['code' => $kit->name, 'name' => trans_choice(':n tool|:n tools', $kit->items()->count(), ['n' => $kit->items()->count()]), 'qr' => ItemController::qr($kit->url())]])]);
     }
 
     private function form(Kit $kit)
@@ -73,7 +73,7 @@ class KitController extends Controller
         $d = $r->validate([
             'name' => ['required', 'string', 'max:80', Rule::unique('kits')->where('team_id', $r->user()->team_id)->ignore($kit->id)],
             'notes' => 'nullable|string|max:500', 'items' => 'required|array|min:2|max:100', 'items.*' => 'integer',
-        ], ['name.unique' => 'Nama set ni dah dipakai.', 'items.*' => 'Pilih sekurang-kurangnya 2 alat, paling banyak 100.']);
+        ], ['name.unique' => __('This kit name is already used.'), 'items.*' => __('Choose at least 2 tools, and no more than 100.')]);
         // Skop syarikat menapis id alat orang lain.
         $ids = Item::whereKey($d['items'])->pluck('id');
         DB::transaction(function () use ($kit, $d, $ids) {
@@ -82,6 +82,6 @@ class KitController extends Controller
             $kit->items()->sync($ids->merge($kit->belongsToMany(Item::class)->where('items.status', 'retired')->pluck('items.id')));
         });
 
-        return redirect()->route('kits.show', $kit)->with('ok', "{$kit->name} dah disimpan.");
+        return redirect()->route('kits.show', $kit)->with('ok', __(':kit saved.', ['kit' => $kit->name]));
     }
 }

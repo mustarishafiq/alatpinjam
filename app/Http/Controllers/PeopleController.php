@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\SetLocale;
 use App\Models\Activity;
 use App\Models\User;
 use App\Support\Photos;
@@ -34,9 +35,9 @@ class PeopleController extends Controller
         $d = $r->validate(self::RULES + ['pin' => 'nullable|digits_between:4,6', 'photo' => Photos::RULES]);
         $d['photo'] = Photos::store($r->file('photo'), 480);
         $d['wa_on'] = $r->boolean('wa_on') && ($d['phone'] ?? null);
-        $u = User::create($d + ['team_id' => $r->user()->team_id]);
+        $u = User::create($d + ['team_id' => $r->user()->team_id, 'locale' => app()->getLocale()]);
 
-        return redirect()->route('people.show', $u)->with('ok', "{$u->name} dah ditambah.");
+        return redirect()->route('people.show', $u)->with('ok', __(':u added.', ['u' => $u->name]));
     }
 
     public function update(Request $r, User $user)
@@ -44,14 +45,14 @@ class PeopleController extends Controller
         $d = $r->validate(self::RULES + ['pin' => 'nullable|digits_between:4,6', 'role' => 'required|in:admin,staff', 'photo' => Photos::RULES]);
         $active = $r->boolean('active');
         if ($user->is($r->user()) && (! $active || $d['role'] !== 'admin')) {
-            throw ValidationException::withMessages(['role' => 'Kau tak boleh buang akses admin sendiri. Minta admin lain buat.']);
+            throw ValidationException::withMessages(['role' => __('You cannot remove your own admin access. Ask another admin.')]);
         }
         if (! $active && $user->openLoans()->exists()) {
-            throw ValidationException::withMessages(['active' => "{$user->name} masih pegang alat. Pulangkan dulu sebelum tutup akaun."]);
+            throw ValidationException::withMessages(['active' => __(':user still has tools. Return them before closing the account.', ['user' => $user->name])]);
         }
         $this->savePerson($r, $user, $d + ['active' => $active]);
 
-        return back()->with('ok', 'Dah disimpan.');
+        return back()->with('ok', __('Saved.'));
     }
 
     public function invite(User $user)
@@ -70,7 +71,7 @@ class PeopleController extends Controller
         $me = $r->user();
         if ($d['password'] ?? null) {
             if (! Hash::check((string) $d['current'], (string) $me->password)) {
-                throw ValidationException::withMessages(['current' => 'Kata laluan sekarang tak betul.']);
+                throw ValidationException::withMessages(['current' => __('The current password is wrong.')]);
             }
         } else {
             unset($d['password']);
@@ -81,7 +82,17 @@ class PeopleController extends Controller
         unset($d['team'], $d['current']);
         $this->savePerson($r, $me, $d);
 
-        return back()->with('ok', 'Dah disimpan.');
+        return back()->with('ok', __('Saved.'));
+    }
+
+    /** Boleh ditukar sebelum log masuk, dan dalam kaunter tablet. */
+    public function language(Request $r, string $locale)
+    {
+        abort_unless(isset(config('app.locales')[$locale]), 404);
+        $r->user() ? $r->user()->update(['locale' => $locale]) : session([SetLocale::COOKIE => $locale]);
+        cookie()->queue(cookie()->forever(SetLocale::COOKIE, $locale));
+
+        return back();
     }
 
     private function savePerson(Request $r, User $u, array $d): void

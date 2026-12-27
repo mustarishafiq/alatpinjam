@@ -1,1 +1,1 @@
-<x-error h="Tak jumpa" :p="$exception->getMessage() && ! str_contains($exception->getMessage(), chr(92)) && ! str_starts_with($exception->getMessage(), 'The route') ? $exception->getMessage() : 'Halaman ni tak ada atau dah dipindahkan.'" />
+<x-error :h="__('Not here')" :p="$exception->getMessage() && ! str_contains($exception->getMessage(), chr(92)) && ! str_starts_with($exception->getMessage(), 'The route') ? $exception->getMessage() : __('This page does not exist or has moved.')" />

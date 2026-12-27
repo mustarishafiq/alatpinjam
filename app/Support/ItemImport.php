@@ -19,15 +19,15 @@ class ItemImport
 
     /** Tajuk lajur dalam templat, dan nama lain yang biasa dipakai orang. */
     public const COLUMNS = [
-        'name' => ['Nama alat', 'nama', 'alat', 'item', 'nama item', 'nama barang', 'barang', 'tool', 'tool name', 'item name', 'name', 'description', 'keterangan', 'perkara'],
-        'code' => ['Kod', 'kod alat', 'kod ukiran', 'kod item', 'code', 'item code', 'tool code', 'asset no', 'asset code', 'asset id', 'no aset', 'kod aset'],
-        'count' => ['Bilangan', 'bil unit', 'unit', 'kuantiti', 'qty', 'quantity', 'jumlah'],
-        'place' => ['Tempat simpan', 'tempat', 'lokasi', 'location', 'stor', 'store', 'storage'],
-        'shelf' => ['Rak', 'shelf', 'rack', 'bin'],
-        'serial' => ['No. siri', 'nombor siri', 'siri', 'serial', 'serial no', 'serial number', 's n'],
-        'barcode' => ['Barkod', 'barcode', 'kod bar', 'upc', 'ean'],
-        'price' => ['Harga seunit', 'harga', 'harga beli', 'harga rm', 'harga seunit rm', 'price', 'unit price', 'purchase price', 'cost', 'kos'],
-        'notes' => ['Nota', 'catatan', 'note', 'notes', 'remark', 'remarks'],
+        'name' => ['Tool name', 'nama alat', 'nama', 'alat', 'item', 'nama item', 'nama barang', 'barang', 'tool', 'tool name', 'item name', 'name', 'description', 'keterangan', 'perkara'],
+        'code' => ['Code', 'kod', 'kod alat', 'kod ukiran', 'kod item', 'item code', 'tool code', 'asset no', 'asset code', 'asset id', 'no aset', 'kod aset'],
+        'count' => ['Quantity', 'bilangan', 'bil unit', 'unit', 'kuantiti', 'qty', 'units', 'jumlah'],
+        'place' => ['Storage place', 'tempat simpan', 'place', 'tempat', 'lokasi', 'location', 'stor', 'store', 'storage'],
+        'shelf' => ['Shelf', 'rak', 'rack', 'bin'],
+        'serial' => ['Serial no.', 'no siri', 'nombor siri', 'siri', 'serial', 'serial number', 's n'],
+        'barcode' => ['Barcode', 'barkod', 'kod bar', 'upc', 'ean'],
+        'price' => ['Unit price', 'harga seunit', 'harga', 'harga beli', 'harga rm', 'harga seunit rm', 'price', 'purchase price', 'cost', 'kos'],
+        'notes' => ['Notes', 'nota', 'catatan', 'note', 'remark', 'remarks'],
     ];
 
     private const LIMITS = ['name' => 80, 'code' => 30, 'place' => 60, 'shelf' => 40, 'serial' => 80, 'barcode' => 120, 'notes' => 1000];
@@ -79,13 +79,13 @@ class ItemImport
                 }
             }
             if (! $rows) {
-                throw ValidationException::withMessages(['file' => 'Ada tajuk lajur, tapi belum ada alat di bawahnya.']);
+                throw ValidationException::withMessages(['file' => __('There are column headings, but no tools under them yet.')]);
             }
 
             return ['rows' => $rows, 'ignored' => $ignored];
         }
 
-        throw ValidationException::withMessages(['file' => 'Lajur "Nama alat" tak dijumpai. Pastikan baris pertama jadual ada tajuk lajur, atau guna templat.']);
+        throw ValidationException::withMessages(['file' => __('Could not find a "Tool name" column. Make sure the first row has column headings, or use the template.')]);
     }
 
     /**
@@ -109,37 +109,37 @@ class ItemImport
             $r['price'] = trim(preg_replace('/^rm\s*|[,\s]/i', '', $r['price']));
             $why = [];
             if ($r['price'] !== '' && (! preg_match('/^\d+(\.\d+)?$/', $r['price']) || $r['price'] > 9999999)) {
-                $why[] = 'Harga mesti nombor, contohnya 120.50.';
+                $why[] = __('The price must be a number, for example 120.50.');
             }
             if ($r['name'] === '') {
-                $why[] = 'Nama alat kosong.';
+                $why[] = __('The tool name is empty.');
             }
             foreach (self::LIMITS as $k => $max) {
                 if (mb_strlen($r[$k]) > $max) {
-                    $why[] = self::COLUMNS[$k][0]." lebih $max huruf.";
+                    $why[] = __(':columns is longer than :max characters.', ['columns' => __(self::COLUMNS[$k][0]), 'max' => $max]);
                 }
             }
             if ($code !== '' && ! preg_match('/^[A-Z0-9][A-Z0-9.\-]*$/', $code)) {
-                $why[] = "Kod \"$code\" hanya boleh ada huruf, nombor, titik dan sengkang.";
+                $why[] = __('Code ":code" can only have letters, numbers, dots and dashes.', ['code' => $code]);
             }
             if ($count < 1 || $count > 200) {
-                $why[] = 'Bilangan mesti nombor 1 hingga 200.';
+                $why[] = __('The quantity must be a number from 1 to 200.');
             } elseif ($count > 1 && ($code !== '' || $r['serial'] !== '' || $bar !== '')) {
-                $why[] = 'Kod, no. siri dan barkod untuk satu unit sahaja. Pecahkan jadi satu baris setiap unit.';
+                $why[] = __('Code, serial no. and barcode are for one unit only. Use one row per unit.');
             }
             if ($why === [] && $code !== '' && isset($codes[$code])) {
-                $skipped[] = ['row' => $n, 'name' => $r['name'], 'why' => "Kod $code dah ada dalam sistem."];
+                $skipped[] = ['row' => $n, 'name' => $r['name'], 'why' => __('Code :code is already in the system.', ['code' => $code])];
 
                 continue;
             }
             if ($code !== '' && isset($seen[$code])) {
-                $why[] = "Kod $code sama dengan baris {$seen[$code]}.";
+                $why[] = __('Code :code is the same as in row :seen.', ['code' => $code, 'seen' => $seen[$code]]);
             }
             if ($bar !== '' && isset($tags[$bar])) {
-                $why[] = is_int($tags[$bar]) ? "Barkod sama dengan baris {$tags[$bar]}." : 'Barkod ni dah dipakai oleh alat lain.';
+                $why[] = is_int($tags[$bar]) ? __('The barcode is the same as in row :tags.', ['tags' => $tags[$bar]]) : __('This barcode is already used by another tool.');
             }
             if ($why === [] && $units + $count > self::MAX_UNITS) {
-                $why[] = 'Lebih '.number_format(self::MAX_UNITS).' unit dalam satu fail. Masukkan baki dalam fail lain.';
+                $why[] = __('More than :n units in one file. Put the rest in another file.', ['n' => number_format(self::MAX_UNITS)]);
             }
             if ($why) {
                 $bad[] = ['row' => $n, 'name' => $r['name'], 'why' => implode(' ', $why)];

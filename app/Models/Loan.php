@@ -53,10 +53,10 @@ class Loan extends Model
         $d = (int) today()->diffInDays($this->due_on, false);
 
         return match (true) {
-            $d < 0 => 'Lewat '.abs($d).' hari',
-            $d === 0 => 'Pulang hari ini',
-            $d === 1 => 'Pulang esok',
-            default => 'Pulang '.tarikh($this->due_on),
+            $d < 0 => trans_choice(':abs day late|:abs days late', abs($d), ['abs' => abs($d)]),
+            $d === 0 => __('Due today'),
+            $d === 1 => __('Due tomorrow'),
+            default => __('Due :date', ['date' => tarikh($this->due_on)]),
         };
     }
 }

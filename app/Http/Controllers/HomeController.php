@@ -108,7 +108,7 @@ class HomeController extends Controller
 
     public function csv()
     {
-        return self::sheet('pinjaman', ['Kod', 'Alat', 'Peminjam', 'Lokasi', 'Tujuan', 'Diambil', 'Perlu pulang', 'Dipulangkan'],
+        return self::sheet('pinjaman', [__('Code'), __('Tools'), __('Borrower'), __('Location'), __('Purpose'), __('Taken'), __('Due'), __('Returned')],
             Loan::with(['item', 'user', 'location'])->lazyById(500)->map(fn ($l) => [
                 $l->item->code, $l->item->name, $l->user->name, $l->location?->name, $l->purpose,
                 $l->taken_at->format('Y-m-d H:i'), $l->due_on->format('Y-m-d'), $l->returned_at?->format('Y-m-d H:i'),

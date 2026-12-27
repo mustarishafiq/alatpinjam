@@ -15,7 +15,7 @@ class Item extends Model
 {
     use BelongsToTeam;
 
-    public const ICONS = ['hammer' => 'Hammer', 'drill' => 'Drill', 'grinder' => 'Grinder', 'spanar' => 'Spanar', 'gergaji' => 'Gergaji', 'pita' => 'Pita ukur', 'genset' => 'Genset', 'tangga' => 'Tangga'];
+    public const ICONS = ['hammer' => 'Hammer', 'drill' => 'Drill', 'grinder' => 'Grinder', 'spanar' => 'Spanner', 'gergaji' => 'Saw', 'pita' => 'Tape measure', 'genset' => 'Generator', 'tangga' => 'Ladder'];
 
     protected $guarded = ['id'];
 
@@ -132,7 +132,7 @@ class Item extends Model
 
     public function place(): string
     {
-        $name = $this->location?->name ?? 'Lokasi belum direkod';
+        $name = $this->location?->name ?? __('No location recorded');
 
         return $this->shelf && ! $this->openLoan && $this->location_id === $this->home_id ? "$name, {$this->shelf}" : $name;
     }

@@ -26,7 +26,7 @@ class ServiceController extends Controller
             ->groupBy(fn ($p) => $p->stage($p->item->meter) ?? 'later');
 
         return view('service', [
-            'groups' => ['due' => 'Perlu servis sekarang', 'soon' => 'Dah dekat', 'later' => 'Akan datang'], 'plans' => $plans,
+            'groups' => ['due' => __('Service due now'), 'soon' => __('Coming up'), 'later' => __('Later')], 'plans' => $plans,
             'cost' => ServiceLog::whereDate('done_on', '>=', today()->startOfYear())->sum('cost'),
             'logs' => ServiceLog::with('item.openLoan')->latest('done_on')->latest('id')->simplePaginate(20),
         ]);
@@ -47,7 +47,7 @@ class ServiceController extends Controller
             }
         });
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', $items->count() > 1 ? "Jadual dah ditambah untuk {$items->count()} {$item->name}." : 'Jadual servis dah ditambah.');
+        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', $items->count() > 1 ? __('Schedule added for :n :item.', ['n' => $items->count(), 'item' => $item->name]) : __('Service schedule added.'));
     }
 
     public function savePlan(Request $r, ServicePlan $plan)
@@ -59,14 +59,14 @@ class ServiceController extends Controller
             $item->update(['meter' => $hours]);
         }
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', 'Jadual servis dah dikemas kini.');
+        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', __('Service schedule updated.'));
     }
 
     public function dropPlan(ServicePlan $plan)
     {
         $plan->delete();
 
-        return redirect()->to(route('items.show', $plan->item_id).'#kad-servis')->with('ok', 'Jadual dah dibuang. Rekod servis lama masih ada.');
+        return redirect()->to(route('items.show', $plan->item_id).'#kad-servis')->with('ok', __('Schedule removed. Old service records are kept.'));
     }
 
     public function record(Request $r, Item $item)
@@ -75,11 +75,11 @@ class ServiceController extends Controller
             'plans' => 'nullable|array|max:50', 'plans.*' => 'integer', 'other' => 'nullable|string|max:120',
             'done_on' => 'required|date_format:Y-m-d|before_or_equal:today|after:1990-01-01', 'hours' => self::HOURS,
             'cost' => 'nullable|numeric|min:0|max:9999999', 'vendor' => 'nullable|string|max:80', 'note' => 'nullable|string|max:500', 'photo' => Photos::RULES,
-        ], ['done_on.before_or_equal' => 'Tarikh servis tak boleh selepas hari ini.']);
+        ], ['done_on.before_or_equal' => __('The service date cannot be after today.')]);
         $d['photo'] = Photos::store($r->file('photo'));
         $this->desk->service($item, $r->user(), $d, $r->boolean('ready'));
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', "Servis {$item->name} dah direkod.");
+        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', __('Service of :item recorded.', ['item' => $item->name]));
     }
 
     public function dropLog(ServiceLog $log)
@@ -87,7 +87,7 @@ class ServiceController extends Controller
         $log->delete();
         Photos::drop($log->photo);
 
-        return back()->with('ok', 'Rekod servis dah dipadam. Semak tarikh servis terakhir dalam jadual.');
+        return back()->with('ok', __('Service record deleted. Check the last service date in the schedule.'));
     }
 
     /** Admin boleh betulkan bacaan yang tersalah taip, ke atas atau ke bawah. */
@@ -95,12 +95,12 @@ class ServiceController extends Controller
     {
         $item->update($r->validate(['meter' => 'required|integer|min:0|max:9999999']));
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', 'Meter jam dah dikemas kini.');
+        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', __('Hour meter updated.'));
     }
 
     public function csv()
     {
-        return HomeController::sheet('servis', ['Tarikh', 'Kod', 'Alat', 'Kerja', 'Meter (jam)', 'Kos (RM)', 'Dibuat oleh', 'Nota', 'Direkod oleh'],
+        return HomeController::sheet('servis', [__('Date'), __('Code'), __('Tools'), __('Work'), __('Meter (hours)'), __('Cost (RM)'), __('Done by'), __('Notes'), __('Recorded by')],
             ServiceLog::with(['item', 'user'])->lazyById(500)->map(fn ($l) => [
                 $l->done_on->format('Y-m-d'), $l->item->code, $l->item->name, $l->work, $l->hours, $l->cost, $l->vendor, $l->note, $l->user->name,
             ]));
@@ -113,10 +113,10 @@ class ServiceController extends Controller
             'name' => 'required|string|max:80', 'every' => 'nullable|required_without:every_hours|integer|min:1|max:999',
             'unit' => ['required', Rule::in(array_keys(ServicePlan::UNITS))], 'every_hours' => 'nullable|integer|min:1|max:99999',
             'last_on' => 'required|date_format:Y-m-d|before_or_equal:today|after:1990-01-01', 'last_hours' => self::HOURS,
-        ], ['every.required_without' => 'Isi berapa kerap perlu diservis, ikut masa atau ikut jam.', 'last_on.before_or_equal' => 'Tarikh servis terakhir tak boleh selepas hari ini.']);
+        ], ['every.required_without' => __('Fill in how often it needs service, by time or by hours.'), 'last_on.before_or_equal' => __('The last service date cannot be after today.')]);
         $hours = isset($d['last_hours']) ? (int) $d['last_hours'] : $item->meter;
         if (! empty($d['every_hours']) && $hours === null) {
-            throw ValidationException::withMessages(['last_hours' => 'Isi bacaan meter jam, supaya servis seterusnya boleh dikira.']);
+            throw ValidationException::withMessages(['last_hours' => __('Fill in the hour meter so the next service can be worked out.')]);
         }
 
         return [['name' => $d['name'], 'every' => isset($d['every']) ? (int) $d['every'] : null, 'unit' => $d['unit'],

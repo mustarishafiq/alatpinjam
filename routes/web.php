@@ -15,6 +15,7 @@ use App\Http\Controllers\ServiceController;
 use App\Support\Photos;
 use Illuminate\Support\Facades\Route;
 
+Route::post('bahasa/{locale}', [PeopleController::class, 'language'])->middleware('throttle:60,1')->name('language');
 Route::middleware('guest')->group(function () {
     Route::get('masuk', [AuthController::class, 'login'])->name('login');
     Route::post('masuk', [AuthController::class, 'enter'])->middleware('throttle:masuk');
@@ -125,3 +126,6 @@ Route::prefix('kaunter/{kiosk}')->middleware(['tenant:kiosk', 'throttle:kaunter'
     Route::post('pulang', [KioskController::class, 'giveBack'])->name('kiosk.return');
     Route::get('gambar/{path}', fn (string $kiosk, string $path) => Photos::respond($path))->where('path', '.*')->withoutMiddleware('throttle:kaunter')->name('kiosk.photo');
 });
+
+// Supaya halaman 404 pun ikut bahasa pilihan.
+Route::fallback(fn () => abort(404));

@@ -62,8 +62,8 @@ class AlertTest extends TestCase
         $this->artisan('alat:ingatkan')->assertSuccessful();
         // Ali: WhatsApp dan e-mel. 2 hari lewat bukan hari ringkasan admin.
         $this->assertSame(['mail', 'wa'], $this->box()->orderBy('channel')->pluck('channel')->all());
-        $this->artisan('alat:hantar')->expectsOutput('2 mesej dihantar.');
-        $this->artisan('alat:hantar')->expectsOutput('0 mesej dihantar.');
+        $this->artisan('alat:hantar')->expectsOutput('2 messages sent.');
+        $this->artisan('alat:hantar')->expectsOutput('0 messages sent.');
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $r) => $r->url() === 'https://graph.facebook.com/v26.0/555/messages' && $r->hasHeader('Authorization', 'Bearer uji')
             && $r['to'] === '60123456789' && $r['template']['name'] === 'alatpinjam_pulang' && $r['template']['language']['code'] === 'ms'
@@ -146,9 +146,9 @@ class AlertTest extends TestCase
         // Belum tiba masanya, jadi tak dihantar. Lepas 1 minit baru cuba semula.
         Http::swap(new Factory);
         $this->meta();
-        $this->artisan('alat:hantar')->expectsOutput('0 mesej dihantar.');
+        $this->artisan('alat:hantar')->expectsOutput('0 messages sent.');
         $this->travel(2)->minutes();
-        $this->artisan('alat:hantar')->expectsOutput('1 mesej dihantar.');
+        $this->artisan('alat:hantar')->expectsOutput('1 messages sent.');
     }
 
     public function test_webhook_status_dan_tandatangan(): void
@@ -236,8 +236,10 @@ class AlertTest extends TestCase
         $this->artisan('alat:wa-templat --semak')->assertSuccessful();
         Http::assertSentCount(1);
         $this->artisan('alat:wa-templat')->assertSuccessful();
-        Http::assertSentCount(1 + count(WhatsApp::TEMPLATES));
-        foreach (WhatsApp::TEMPLATES as [$t, $x]) {
+        // Lima templat dalam dua bahasa, dan satu daripadanya dah diluluskan.
+        Http::assertSentCount(1 + 1 + 9);
+        $this->assertSame(array_keys(WhatsApp::TEMPLATES['en']), array_keys(WhatsApp::TEMPLATES['ms']));
+        foreach (array_merge(...array_map('array_values', array_values(WhatsApp::TEMPLATES))) as [$t, $x]) {
             preg_match_all('/\{\{(\d)\}\}/', $t, $m);
             $this->assertSame(range(1, count($x)), array_map('intval', $m[1]));
         }

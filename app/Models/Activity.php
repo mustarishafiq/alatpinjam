@@ -53,19 +53,19 @@ class Activity extends Model
     /** Ayat selepas nama orang, contohnya "ambil Hammer ke Site A". */
     public function says(bool $single = false): string
     {
-        $i = $this->kit_size && ! $single ? "{$this->kit} ({$this->kit_size} alat)" : $this->item->name.($single && $this->kit ? " bersama {$this->kit}" : '');
+        $i = $this->kit_size && ! $single ? __(':kit (:kit_size tools)', ['kit' => $this->kit, 'kit_size' => $this->kit_size]) : $this->item->name.($single && $this->kit ? __(' with :kit', ['kit' => $this->kit]) : '');
         $l = $this->location?->name;
 
         return match ($this->type) {
-            'taken' => "ambil $i".($l ? " ke $l" : ''),
-            'returned' => "pulangkan $i".($l ? " ke $l" : ''),
-            'handed' => "ambil alih $i".($this->from ? " daripada {$this->from->name}" : ''),
-            'moved' => "kemas kini lokasi $i".($l ? " ke $l" : ''),
-            'broken' => "lapor $i rosak",
-            'fixed' => "sahkan $i dah siap dibaiki",
-            'lost' => "tanda $i hilang",
-            'refound' => "jumpa semula $i",
-            'serviced' => "servis $i",
+            'taken' => __('took :i:x', ['i' => $i, 'x' => ($l ? __(' to :l', ['l' => $l]) : '')]),
+            'returned' => __('returned :i:x', ['i' => $i, 'x' => ($l ? __(' to :l', ['l' => $l]) : '')]),
+            'handed' => __('took over :i:x', ['i' => $i, 'x' => ($this->from ? __(' from :from', ['from' => $this->from->name]) : '')]),
+            'moved' => __('updated the location of :i:x', ['i' => $i, 'x' => ($l ? __(' to :l', ['l' => $l]) : '')]),
+            'broken' => __('reported :i as damaged', ['i' => $i]),
+            'fixed' => __('confirmed :i is repaired', ['i' => $i]),
+            'lost' => __('marked :i as lost', ['i' => $i]),
+            'refound' => __('found :i again', ['i' => $i]),
+            'serviced' => __('serviced :i', ['i' => $i]),
             default => $i,
         };
     }

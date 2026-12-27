@@ -28,7 +28,7 @@ class SetTenant
             Auth::logout();
             $request->session()->invalidate();
 
-            return redirect()->route('login')->withErrors(['email' => 'Akaun ni dah ditutup. Tanya admin syarikat kau.']);
+            return redirect()->route('login')->withErrors(['email' => __('This account is closed. Ask your company admin.')]);
         }
         $t->id = $user->team_id;
 

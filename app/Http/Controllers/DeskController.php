@@ -24,7 +24,7 @@ class DeskController extends Controller
         [$who, $due] = $this->loanInput($r);
         $this->desk->lend($item, $who, $due, $this->details($r), $r->user());
 
-        return redirect()->route('items.show', $item)->with('ok', ($who->is($r->user()) ? "{$item->name} dah ada pada kau" : "{$who->name} dah ambil {$item->name}").'. Pulangkan '.tarikh($due).'.');
+        return redirect()->route('items.show', $item)->with('ok', __(':is. Due back :date.', ['is' => ($who->is($r->user()) ? __('You now have :item', ['item' => $item->name]) : __(':who took :item', ['who' => $who->name, 'item' => $item->name])), 'date' => tarikh($due)]));
     }
 
     public function handOver(Request $r, Item $item)
@@ -32,17 +32,17 @@ class DeskController extends Controller
         [$who, $due] = $this->loanInput($r);
         $this->desk->handOver($item, $who, $due, $this->details($r), $r->user());
 
-        return redirect()->route('items.show', $item)->with('ok', "{$item->name} dah bertukar tangan.");
+        return redirect()->route('items.show', $item)->with('ok', __(':item has changed hands.', ['item' => $item->name]));
     }
 
     public function giveBack(Request $r, Item $item)
     {
         $loan = $item->openLoan()->first();
-        abort_if($loan && $loan->user_id !== $r->user()->id && ! $r->user()->isAdmin(), 403, 'Hanya peminjam atau admin boleh pulangkan alat ni.');
+        abort_if($loan && $loan->user_id !== $r->user()->id && ! $r->user()->isAdmin(), 403, __('Only the borrower or an admin can return this tool.'));
         $meter = $r->validate(['meter' => 'nullable|integer|min:0|max:9999999']);
         $this->desk->giveBack($item, $this->details($r) + $meter, $r->user(), $r->input('condition') === 'rosak');
 
-        return redirect()->route('items.show', $item)->with('ok', "{$item->name} dah dipulangkan.");
+        return redirect()->route('items.show', $item)->with('ok', __(':item has been returned.', ['item' => $item->name]));
     }
 
     public function takeKit(Request $r, Kit $kit)
@@ -51,30 +51,30 @@ class DeskController extends Controller
         [$who, $due] = $this->loanInput($r);
         $n = $this->desk->lendKit($kit, $ids, $who, $due, $this->details($r), $r->user());
 
-        return redirect()->route('kits.show', $kit)->with('ok', ($who->is($r->user()) ? "$n alat dah ada pada kau" : "{$who->name} dah ambil $n alat").'. Pulangkan '.tarikh($due).'.');
+        return redirect()->route('kits.show', $kit)->with('ok', __(':is. Due back :date.', ['is' => ($who->is($r->user()) ? trans_choice('You now have :n tool|You now have :n tools', $n, ['n' => $n]) : trans_choice(':who took :n tool|:who took :n tools', $n, ['who' => $who->name, 'n' => $n])), 'date' => tarikh($due)]));
     }
 
     public function returnKit(Request $r, Kit $kit)
     {
         $holder = User::ours()->findOrFail((int) $r->input('holder'));
-        abort_if($holder->id !== $r->user()->id && ! $r->user()->isAdmin(), 403, 'Hanya peminjam atau admin boleh pulangkan set ni.');
+        abort_if($holder->id !== $r->user()->id && ! $r->user()->isAdmin(), 403, __('Only the borrower or an admin can return this kit.'));
         $m = $r->validate(['meter' => 'nullable|array', 'meter.*' => 'nullable|integer|min:0|max:9999999']);
         $ids = $this->ids($r, 'items');
         $n = $this->desk->returnKit($kit, $holder, $ids, $this->ids($r, 'broken'), $m['meter'] ?? [], $this->details($r), $r->user());
         $left = $kit->openLoans()->where('user_id', $holder->id)->count();
 
-        return redirect()->route('kits.show', $kit)->with('ok', "$n alat dah dipulangkan.".($left ? " $left lagi masih pada ".($holder->is($r->user()) ? 'kau' : $holder->name).'.' : ''));
+        return redirect()->route('kits.show', $kit)->with('ok', trans_choice(':n tool returned.|:n tools returned.', $n, ['n' => $n]).($left ? __(' :left still with :is.', ['left' => $left, 'is' => ($holder->is($r->user()) ? __('you') : $holder->name)]) : ''));
     }
 
     public function move(Request $r, Item $item)
     {
         $d = $this->details($r);
         if (! $d['location_id'] && ! isset($d['lat'])) {
-            return back()->withErrors(['alat' => 'Pilih tempat atau guna lokasi semasa.']);
+            return back()->withErrors(['alat' => __('Choose a place or use the current location.')]);
         }
         $this->desk->move($item, $r->user(), $d);
 
-        return redirect()->route('items.show', $item)->with('ok', 'Lokasi dah dikemas kini.');
+        return redirect()->route('items.show', $item)->with('ok', __('Location updated.'));
     }
 
     public function broken(Request $r, Item $item)
@@ -84,39 +84,39 @@ class DeskController extends Controller
         unset($d['location_id']);
         $this->desk->reportBroken($item, $r->user(), $d);
 
-        return redirect()->route('items.show', $item)->with('ok', 'Laporan dah direkod. Alat ni tak boleh dipinjam sampai siap dibaiki.');
+        return redirect()->route('items.show', $item)->with('ok', __('Report recorded. This tool cannot be borrowed until it is repaired.'));
     }
 
     public function fixed(Request $r, Item $item)
     {
         $this->desk->fixed($item, $r->user());
 
-        return back()->with('ok', "{$item->name} dah boleh dipinjam semula.");
+        return back()->with('ok', __(':item can be borrowed again.', ['item' => $item->name]));
     }
 
     public function wait(Request $r, Item $item)
     {
         $k = ['item_id' => $item->id, 'user_id' => $r->user()->id];
         if (Wait::where($k)->delete()) {
-            return back()->with('ok', 'Dah dibatalkan.');
+            return back()->with('ok', __('Cancelled.'));
         }
         Wait::insertOrIgnore($k + ['created_at' => now(), 'updated_at' => now()]);
 
-        return back()->with('ok', "Kau akan dapat notis bila {$item->name} dipulangkan.");
+        return back()->with('ok', __('You will get a notice when :item is returned.', ['item' => $item->name]));
     }
 
     public function remind(Request $r, Item $item)
     {
         $loan = $item->openLoan()->with('user')->first();
         if (! $loan) {
-            return back()->withErrors(['alat' => "{$item->name} dah dipulangkan."]);
+            return back()->withErrors(['alat' => __(':item has been returned.', ['item' => $item->name])]);
         }
-        $new = Notice::tell($loan->user_id, "{$r->user()->name} minta kau pulangkan {$item->name}", route('items.show', $item, false), "minta-{$loan->id}-".today()->toDateString());
+        $new = Notice::tell($loan->user, fn () => __(':name asked you to return :item', ['name' => $r->user()->name, 'item' => $item->name]), route('items.show', $item, false), "minta-{$loan->id}-".today()->toDateString());
 
         $via = $new ? Alerts::ask($loan->user, $r->user(), $loan, $item) : [];
-        $also = implode(' dan ', array_map(fn ($c) => ['wa' => 'WhatsApp', 'mail' => 'e-mel'][$c], $via));
+        $also = implode(__(' and '), array_map(fn ($c) => ['wa' => 'WhatsApp', 'mail' => __('e-mail')][$c], $via));
 
-        return back()->with('ok', $new ? "Notis dah dihantar kepada {$loan->user->name}".($also ? ", dan dihantar juga melalui $also." : '.') : "{$loan->user->name} dah diingatkan hari ni.");
+        return back()->with('ok', $new ? __('A notice was sent to :user:x', ['user' => $loan->user->name, 'x' => ($also ? __(', and also by :also.', ['also' => $also]) : '.')]) : __(':user has already been reminded today.', ['user' => $loan->user->name]));
     }
 
     public function book(Request $r, Item $item)
@@ -128,11 +128,11 @@ class DeskController extends Controller
         $from = Carbon::parse($d['from']);
         $to = Carbon::parse($d['to']);
         if ($from->diffInDays($to) > 60 || $from->gt(today()->addYear())) {
-            return back()->withErrors(['alat' => 'Tempahan paling lama 60 hari, dan paling awal setahun dari sekarang.']);
+            return back()->withErrors(['alat' => __('A booking can last up to 60 days and start within a year from now.')]);
         }
         $this->desk->book($item, $this->person($r), $from, $to, ToolDesk::placeId($d['location_id'] ?? null));
 
-        return back()->with('ok', "{$item->name} dah ditempah.");
+        return back()->with('ok', __(':item is booked.', ['item' => $item->name]));
     }
 
     public function unbook(Request $r, Booking $booking)
@@ -142,7 +142,7 @@ class DeskController extends Controller
             $booking->update(['status' => 'cancelled']);
         }
 
-        return back()->with('ok', 'Tempahan dah dibatalkan.');
+        return back()->with('ok', __('Booking cancelled.'));
     }
 
     public function comment(Request $r, Activity $activity)
@@ -150,7 +150,7 @@ class DeskController extends Controller
         $d = $r->validate(['body' => 'required|string|max:500']);
         $activity->comments()->create($d + ['user_id' => $r->user()->id]);
         if ($activity->user_id !== $r->user()->id) {
-            Notice::tell($activity->user_id, "{$r->user()->name} komen pada aktiviti kau", route('feed', [], false)."#a{$activity->id}");
+            Notice::tell($activity->user, fn () => __(':name commented on your activity', ['name' => $r->user()->name]), route('feed', [], false)."#a{$activity->id}");
         }
 
         return redirect(url()->previous(route('feed'))."#a{$activity->id}");

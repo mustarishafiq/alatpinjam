@@ -1,24 +1,24 @@
-<x-layout title="Tempah alat" tab="calendar">
+<x-layout title="{{ __('Book tools') }}" tab="calendar">
 <x-slot:actions>
     <div class="minggu">
-        @if ($from->gt(today()))<a class="bulat" href="{{ route('calendar', ['dari' => $from->copy()->subWeek()->max(today())->toDateString(), 'cari' => request('cari')]) }}" aria-label="Minggu sebelum"><x-ico n="kembali" /></a>@endif
-        <a class="bulat pusing" href="{{ route('calendar', ['dari' => $from->copy()->addWeek()->toDateString(), 'cari' => request('cari')]) }}" aria-label="Minggu seterusnya"><x-ico n="kembali" /></a>
+        @if ($from->gt(today()))<a class="bulat" href="{{ route('calendar', ['dari' => $from->copy()->subWeek()->max(today())->toDateString(), 'cari' => request('cari')]) }}" aria-label="{{ __('Previous week') }}"><x-ico n="kembali" /></a>@endif
+        <a class="bulat pusing" href="{{ route('calendar', ['dari' => $from->copy()->addWeek()->toDateString(), 'cari' => request('cari')]) }}" aria-label="{{ __('Next week') }}"><x-ico n="kembali" /></a>
     </div>
 </x-slot:actions>
 <section class="kad rapat">
-    <form class="cari garis"><x-ico n="cari" s="20" /><input name="cari" value="{{ request('cari') }}" aria-label="Cari alat untuk ditempah" placeholder="Cari alat untuk ditempah"><input type="hidden" name="dari" value="{{ $from->toDateString() }}"></form>
-    @if ($week['rows'])<p class="petua">Tekan ruang + untuk tempah</p><x-week :week="$week" :book="true" />{{ $week['items']->links('pager') }}
-    @else<p class="tiada">Tak jumpa alat.</p>@endif
+    <form class="cari garis"><x-ico n="cari" s="20" /><input name="cari" value="{{ request('cari') }}" aria-label="{{ __('Find a tool to book') }}" placeholder="{{ __('Find a tool to book') }}"><input type="hidden" name="dari" value="{{ $from->toDateString() }}"></form>
+    @if ($week['rows'])<p class="petua">{{ __('Press a + space to book') }}</p><x-week :week="$week" :book="true" />{{ $week['items']->links('pager') }}
+    @else<p class="tiada">{{ __('No tools found.') }}</p>@endif
 </section>
-<x-panel id="p-tempah" title="Tempah">
+<x-panel id="p-tempah" title="{{ __('Book') }}">
     <form method="post" data-bookform>@csrf
-        <div class="dua"><label class="medan">Dari<input type="date" name="from" required min="{{ today()->toDateString() }}"></label><label class="medan">Hingga<input type="date" name="to" required min="{{ today()->toDateString() }}"></label></div>
+        <div class="dua"><label class="medan">{{ __('From') }}<input type="date" name="from" required min="{{ today()->toDateString() }}"></label><label class="medan">{{ __('To') }}<input type="date" name="to" required min="{{ today()->toDateString() }}"></label></div>
         <x-who :people="$people" /><x-place-select :places="$places" />
-        <button class="btn utama besar">Tempah</button>
+        <button class="btn utama besar">{{ __('Book') }}</button>
     </form>
 </x-panel>
-<x-panel id="p-batal" title="Batalkan tempahan?">
+<x-panel id="p-batal" title="{{ __('Cancel this booking?') }}">
     <p data-bataltext></p>
-    <form method="post" data-unbookform>@csrf @method('delete')<button class="btn bahaya besar">Batalkan tempahan</button></form>
+    <form method="post" data-unbookform>@csrf @method('delete')<button class="btn bahaya besar">{{ __('Cancel booking') }}</button></form>
 </x-panel>
 </x-layout>

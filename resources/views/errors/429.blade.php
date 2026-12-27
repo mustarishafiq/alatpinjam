@@ -1,1 +1,1 @@
-<x-error h="Terlalu banyak cubaan" p="Tunggu seminit, kemudian cuba lagi." />
+<x-error :h="__('Too many tries')" :p="__('Wait a minute, then try again.')" />

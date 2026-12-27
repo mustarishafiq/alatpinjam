@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Tenant;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     use Notifiable;
 
@@ -23,6 +24,23 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return ['password' => 'hashed', 'pin' => 'hashed', 'active' => 'boolean', 'wa_on' => 'boolean', 'mail_on' => 'boolean', 'wa_stopped_at' => 'datetime', 'invite_expires_at' => 'datetime'];
+    }
+
+    public function preferredLocale(): string
+    {
+        return $this->locale ?? config('app.locale');
+    }
+
+    /** Untuk ayat yang orang ni akan baca, walaupun orang lain yang sedang guna app. */
+    public function inOwnLanguage(\Closure $do): mixed
+    {
+        $now = app()->getLocale();
+        app()->setLocale($this->preferredLocale());
+        try {
+            return $do();
+        } finally {
+            app()->setLocale($now);
+        }
     }
 
     /** Model ini tiada skop automatik kerana log masuk berlaku sebelum syarikat diketahui. */

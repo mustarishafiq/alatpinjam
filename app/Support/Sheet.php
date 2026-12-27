@@ -19,7 +19,7 @@ class Sheet
     {
         $head = (string) file_get_contents($path, length: 8);
         if (str_starts_with($head, "\xD0\xCF\x11\xE0")) {
-            self::fail('Fail ni format Excel lama atau ada kata laluan. Buka dalam Excel, kemudian simpan sebagai .xlsx tanpa kata laluan.');
+            self::fail(__('This file is in the old Excel format or has a password. Open it in Excel, then save it as .xlsx without a password.'));
         }
         try {
             $rows = str_starts_with($head, "PK\x03\x04") ? self::xlsx($path) : self::csv($path);
@@ -27,7 +27,7 @@ class Sheet
             throw $e;
         } catch (\Throwable $e) {
             report($e);
-            self::fail('Fail ni tak boleh dibaca. Simpan semula sebagai .xlsx atau .csv dan cuba lagi.');
+            self::fail(__('This file cannot be read. Save it again as .xlsx or .csv and try again.'));
         }
 
         return array_filter($rows, fn ($cells) => implode('', $cells) !== '');
@@ -38,7 +38,7 @@ class Sheet
         // Fail kecil boleh mengembang jadi sangat besar. Semak saiz sebenar sebelum dibuka.
         $zip = new \ZipArchive;
         if ($zip->open($path) !== true || $zip->locateName('[Content_Types].xml') === false) {
-            self::fail('Fail ni bukan fail Excel .xlsx.');
+            self::fail(__('This is not an Excel .xlsx file.'));
         }
         $size = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -46,7 +46,7 @@ class Sheet
         }
         $zip->close();
         if ($size > 80 * 1024 * 1024) {
-            self::fail('Fail ni terlalu besar. Pecahkan kepada beberapa fail.');
+            self::fail(__('This file is too large. Split it into several files.'));
         }
 
         $o = new Options;
@@ -83,7 +83,7 @@ class Sheet
         }
         $s = preg_replace('/^\x{FEFF}/u', '', $s);
         if (str_contains($s, "\0")) {
-            self::fail('Fail ni bukan fail Excel atau CSV.');
+            self::fail(__('This is not an Excel or CSV file.'));
         }
         // Excel guna koma, koma bertitik atau tab, ikut tetapan komputer.
         $first = strtok($s, "\r\n") ?: '';
@@ -119,7 +119,7 @@ class Sheet
     private static function guard(int $n): void
     {
         if ($n > self::MAX_ROWS) {
-            self::fail('Fail ni lebih '.number_format(self::MAX_ROWS).' baris. Pecahkan kepada beberapa fail.');
+            self::fail(__('This file has more than :n rows. Split it into several files.', ['n' => number_format(self::MAX_ROWS)]));
         }
     }
 

@@ -23,8 +23,8 @@ class ImportController extends Controller
     public function read(Request $r)
     {
         $r->validate(['file' => 'required|file|max:5120|extensions:xlsx,xls,csv,txt'], [
-            'file.required' => 'Pilih fail Excel dulu.', 'file.uploaded' => 'Fail tak dapat dimuat naik. Had saiz ialah 5 MB.',
-            'file.max' => 'Fail ni lebih 5 MB. Pecahkan kepada beberapa fail.', 'file.extensions' => 'Guna fail .xlsx atau .csv.',
+            'file.required' => __('Choose an Excel file first.'), 'file.uploaded' => __('The file could not be uploaded. The limit is 5 MB.'),
+            'file.max' => __('This file is over 5 MB. Split it into several files.'), 'file.extensions' => __('Use an .xlsx or .csv file.'),
         ]);
         $data = ItemImport::map(Sheet::read($r->file('file')->getRealPath()));
         $data['file'] = mb_scrub(basename($r->file('file')->getClientOriginalName()));
@@ -38,7 +38,7 @@ class ImportController extends Controller
         $d = $this->draft($r);
 
         return $d ? view('items.import-check', ['d' => $d, 'plan' => ItemImport::plan($d['rows'])])
-            : redirect()->route('import')->withErrors(['file' => 'Tak ada fail untuk disemak. Pilih fail dulu.']);
+            : redirect()->route('import')->withErrors(['file' => __('No file to check. Choose a file first.')]);
     }
 
     public function save(Request $r)
@@ -59,11 +59,11 @@ class ImportController extends Controller
             return $n;
         });
         if ($n === false || $n === -1) {
-            return redirect()->route('import.check')->withErrors(['file' => 'Senarai alat sedang dikemas kini. Tunggu sekejap dan cuba lagi.']);
+            return redirect()->route('import.check')->withErrors(['file' => __('The tool list is being updated. Wait a moment and try again.')]);
         }
 
-        return $n ? redirect()->route('items')->with('ok', "$n alat dah dimasukkan.")
-            : redirect()->route('items')->withErrors(['file' => 'Tak ada alat baru untuk dimasukkan. Senarai ni mungkin dah masuk tadi.']);
+        return $n ? redirect()->route('items')->with('ok', trans_choice(':n tool added.|:n tools added.', $n, ['n' => $n]))
+            : redirect()->route('items')->withErrors(['file' => __('No new tools to add. This list may already be in.')]);
     }
 
     public function template()
@@ -71,27 +71,27 @@ class ImportController extends Controller
         $path = tempnam(sys_get_temp_dir(), 'templat');
         $w = new Writer;
         $w->openToFile($path);
-        $head = array_map(fn ($c) => $c[0], array_values(ItemImport::COLUMNS));
+        $head = array_map(fn ($c) => __($c[0]), array_values(ItemImport::COLUMNS));
         $bold = (new Style)->setFontBold()->setFontColor('FFFFFF')->setBackgroundColor('00804A');
-        $place = Location::orderBy('name')->value('name') ?? 'Stor Utama';
+        $place = Location::orderBy('name')->value('name') ?? __('Main store');
         $sheet = $w->getCurrentSheet();
-        $sheet->setName('Alat');
+        $sheet->setName(__('Tools'));
         $this->widths($sheet);
         $w->addRow(Row::fromValues($head, $bold));
         $sheet = $w->addNewSheetAndMakeItCurrent();
-        $sheet->setName('Contoh');
+        $sheet->setName(__('Example'));
         $this->widths($sheet);
         $w->addRow(Row::fromValues($head, $bold));
         foreach ([
-            ['Hammer', '', 5, $place, 'Rak B2', '', '', 28, 'Kod dibuat sendiri untuk 5 unit'],
-            ['Drill Bosch', 'DRL-101', 1, $place, 'Rak A1', 'SN48213', '9556001234567', 320, ''],
-            ['Tangga 6 kaki', '', 2, 'Site A', '', '', '', '', 'Tempat baru dibuat sendiri'],
+            [__('Hammer'), '', 5, $place, __('Shelf B2'), '', '', 28, __('Codes are made for all 5 units')],
+            [__('Bosch drill'), 'DRL-101', 1, $place, __('Shelf A1'), 'SN48213', '9556001234567', 320, ''],
+            [__('6 ft ladder'), '', 2, 'Site A', '', '', '', '', __('New places are created for you')],
         ] as $row) {
             $w->addRow(Row::fromValues($row));
         }
         $w->close();
 
-        return response()->download($path, 'templat-alat.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
+        return response()->download($path, __('tool-template').'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
     }
 
     private function widths($sheet): void

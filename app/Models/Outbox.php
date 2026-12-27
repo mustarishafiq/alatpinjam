@@ -11,9 +11,15 @@ class Outbox extends Model
 {
     use BelongsToTeam;
 
-    public const STATES = ['queued' => 'Menunggu', 'sending' => 'Menghantar', 'sent' => 'Dihantar', 'delivered' => 'Sampai', 'read' => 'Dibaca', 'failed' => 'Gagal'];
+    public const STATES = ['queued' => 'Waiting', 'sending' => 'Sending', 'sent' => 'Sent', 'delivered' => 'Delivered', 'read' => 'Read', 'failed' => 'Failed'];
 
-    public const KINDS = ['pulang' => 'Peringatan pulang', 'lewat' => 'Ringkasan lewat', 'minta' => 'Minta pulangkan', 'sedia' => 'Alat dah sedia', 'servis' => 'Perlu servis', 'ujian' => 'Ujian'];
+    public const KINDS = ['pulang' => 'Return reminder', 'lewat' => 'Late summary', 'minta' => 'Return request', 'sedia' => 'Tool ready', 'servis' => 'Needs service', 'ujian' => 'Test'];
+
+    /** Sebab gagal disimpan dalam English, dan diterjemah bila dibaca. */
+    public function reason(): string
+    {
+        return preg_match('/^(.+) \(code (\d+)\)$/s', (string) $this->error, $m) ? __($m[1]).__(' (code :code)', ['code' => $m[2]]) : __((string) $this->error);
+    }
 
     protected $table = 'outbox';
 

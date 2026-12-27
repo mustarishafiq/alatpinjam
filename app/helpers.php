@@ -7,24 +7,29 @@ use Illuminate\Support\Carbon;
 function tarikh(CarbonInterface $d, bool $hari = false): string
 {
     $f = $d->year === today()->year || abs(today()->diffInDays($d)) < 60 ? 'j M' : 'j M Y';
+    $d = $d->copy()->locale(app()->getLocale());
 
-    return ($hari ? $d->locale('ms')->translatedFormat('l').', ' : '').$d->locale('ms')->translatedFormat($f);
+    return ($hari ? $d->translatedFormat('l').', ' : '').$d->translatedFormat($f);
 }
 
-function bila(Carbon $t): string
+/** 9:40 pm dalam English, 9.40 malam dalam Melayu. */
+function jam(CarbonInterface $t): string
 {
-    $jam = $t->format('g.i').' '.match (true) {
+    return app()->getLocale() !== 'ms' ? $t->format('g:i a') : $t->format('g.i').' '.match (true) {
         $t->hour < 12 => 'pagi',
         $t->hour < 14 => 'tengah hari',
         $t->hour < 19 => 'petang',
         default => 'malam',
     };
+}
 
+function bila(Carbon $t): string
+{
     return match (true) {
-        $t->isToday() => "Hari ini, $jam",
-        $t->isYesterday() => "Semalam, $jam",
-        default => tarikh($t).", $jam",
-    };
+        $t->isToday() => __('Today'),
+        $t->isYesterday() => __('Yesterday'),
+        default => tarikh($t),
+    }.', '.jam($t);
 }
 
 /** Gambar muat naik hanya boleh dibuka oleh syarikat yang memilikinya. */

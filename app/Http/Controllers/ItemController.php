@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
 
 class ItemController extends Controller
 {
-    public const STATES = ['' => 'Semua', 'ada' => 'Ada', 'dipinjam' => 'Dipinjam', 'lewat' => 'Lewat', 'dibaiki' => 'Dibaiki', 'servis' => 'Perlu servis', 'hilang' => 'Hilang'];
+    public const STATES = ['' => 'All', 'ada' => 'Available', 'dipinjam' => 'On loan', 'lewat' => 'Late', 'dibaiki' => 'In repair', 'servis' => 'Needs service', 'hilang' => 'Lost'];
 
     public function index(Request $r)
     {
@@ -84,8 +84,8 @@ class ItemController extends Controller
         });
 
         return $n > 1
-            ? redirect()->route('items', ['cari' => $d['name']])->with('ok', "$n {$d['name']} dah ditambah.")
-            : redirect()->route('items.show', $item)->with('ok', "{$item->name} dah ditambah.");
+            ? redirect()->route('items', ['cari' => $d['name']])->with('ok', __(':n :d added.', ['n' => $n, 'd' => $d['name']]))
+            : redirect()->route('items.show', $item)->with('ok', __(':item added.', ['item' => $item->name]));
     }
 
     public function edit(Item $item)
@@ -99,7 +99,7 @@ class ItemController extends Controller
         $d['code'] = $d['code'] ?: $item->code;
         $retire = $r->boolean('retire');
         if ($retire && $item->openLoan()->exists()) {
-            return back()->withInput()->withErrors(['alat' => 'Alat ni masih dipinjam. Pulangkan dulu sebelum simpan.']);
+            return back()->withInput()->withErrors(['alat' => __('This tool is still on loan. Return it before retiring it.')]);
         }
         $d['status'] = $retire ? 'retired' : ($item->status === 'retired' ? 'ready' : $item->status);
         if ($new = Photos::store($r->file('photo'))) {
@@ -114,7 +114,7 @@ class ItemController extends Controller
             $item->bookings()->update(['status' => 'cancelled']);
         }
 
-        return redirect()->route('items.show', $item)->with('ok', 'Dah disimpan.');
+        return redirect()->route('items.show', $item)->with('ok', __('Saved.'));
     }
 
     public function scan(Request $r)
@@ -143,7 +143,7 @@ class ItemController extends Controller
             $item->tags()->create(['value' => Tag::freshValue()]);
         });
 
-        return back()->with('ok', 'Tag baru dah sedia. Tag lama tak boleh dipakai lagi.');
+        return back()->with('ok', __('The new tag is ready. The old one no longer works.'));
     }
 
     public function pair(Request $r)
@@ -152,11 +152,11 @@ class ItemController extends Controller
         $item = Item::findOrFail($d['item_id']);
         $value = self::clean($d['value']);
         if ($value === '' || self::find($value) || Kit::where('tag', $value)->exists()) {
-            return back()->withErrors(['alat' => 'Tag ni dah dipakai oleh alat lain.']);
+            return back()->withErrors(['alat' => __('This tag is already used by another tool.')]);
         }
         $item->tags()->create(['value' => $value, 'ours' => false]);
 
-        return redirect()->route('items.show', $item)->with('ok', "Tag dah dipasangkan pada {$item->name}.");
+        return redirect()->route('items.show', $item)->with('ok', __('Tag paired with :item.', ['item' => $item->name]));
     }
 
     public function labels(Request $r)

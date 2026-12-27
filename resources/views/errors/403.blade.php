@@ -1,1 +1,1 @@
-<x-error h="Tak dibenarkan" p="Kau tak ada akses untuk buat perkara ni. Tanya admin syarikat kau." />
+<x-error :h="__('Not allowed')" :p="__('You do not have access to do this. Ask your company admin.')" />

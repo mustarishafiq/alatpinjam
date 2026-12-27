@@ -20,7 +20,7 @@ class Photos
         ini_set('memory_limit', '768M');
         $img = @imagecreatefromstring($file->getContent());
         if (! $img) {
-            throw ValidationException::withMessages(['photo' => 'Gambar ni tak boleh dibaca. Cuba gambar lain.']);
+            throw ValidationException::withMessages(['photo' => __('This photo cannot be read. Try another one.')]);
         }
         $turn = function_exists('exif_read_data') && $file->getMimeType() === 'image/jpeg'
             ? (@exif_read_data($file->getRealPath())['Orientation'] ?? 1) : 1;

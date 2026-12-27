@@ -37,10 +37,10 @@ class Kit extends Model
         $ok = $this->ready();
 
         return match (true) {
-            $n === 0 => 'Belum ada alat',
-            $ok === $n => "Lengkap, $n alat",
-            $ok === 0 => "Tak ada yang boleh diambil, $n alat",
-            default => "$ok daripada $n alat ada",
+            $n === 0 => __('No tools yet'),
+            $ok === $n => trans_choice('Complete, :n tool|Complete, :n tools', $n, ['n' => $n]),
+            $ok === 0 => trans_choice('None available, :n tool|None available, :n tools', $n, ['n' => $n]),
+            default => __(':ok of :n tools available', ['ok' => $ok, 'n' => $n]),
         };
     }
 

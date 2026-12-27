@@ -23,7 +23,6 @@ return [
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
         'version' => env('WHATSAPP_VERSION', 'v26.0'),
         'prefix' => env('WHATSAPP_TEMPLATE_PREFIX', 'alatpinjam_'),
-        'lang' => env('WHATSAPP_LANG', 'ms'),
     ],
 
     'postmark' => [
