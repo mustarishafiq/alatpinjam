@@ -10,6 +10,7 @@ use App\Models\ServicePlan;
 use App\Models\Tag;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\StockCheck;
 use App\Support\Tenant;
 use App\Support\ToolDesk;
 use Illuminate\Database\Seeder;
@@ -83,6 +84,10 @@ class DatabaseSeeder extends Seeder
         }
         ServiceLog::create(['item_id' => $i['GRD-002']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar suis dan bearing', 'done_on' => $t, 'cost' => 88]);
         ServiceLog::create(['item_id' => $i['GEN-001']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar palam pencucuh', 'done_on' => $t, 'cost' => 32]);
+        $check = app(StockCheck::class);
+        $old = $check->start($w, $u['farid']);
+        $check->mark($old, $i['DRL-004'], true);
+        $check->close($old, $u['farid'], [], false);
         $this->command?->info('Masuk dengan farid@contoh.test dan kata laluan: katalaluan');
     }
 }

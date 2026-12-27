@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 
 class ItemController extends Controller
 {
-    public const STATES = ['' => 'Semua', 'ada' => 'Ada', 'dipinjam' => 'Dipinjam', 'lewat' => 'Lewat', 'dibaiki' => 'Dibaiki', 'servis' => 'Perlu servis'];
+    public const STATES = ['' => 'Semua', 'ada' => 'Ada', 'dipinjam' => 'Dipinjam', 'lewat' => 'Lewat', 'dibaiki' => 'Dibaiki', 'servis' => 'Perlu servis', 'hilang' => 'Hilang'];
 
     public function index(Request $r)
     {
@@ -31,6 +31,7 @@ class ItemController extends Controller
             'dipinjam' => $q->whereHas('openLoan'),
             'lewat' => $q->whereHas('openLoan', fn ($q) => $q->late()),
             'dibaiki' => $q->where('status', 'repair'),
+            'hilang' => $q->inUse()->whereNotNull('lost_at'),
             'servis' => $q->inUse()->whereHas('plans', fn ($q) => $q->where(fn ($q) => $q->whereDate('service_plans.due_on', '<=', today())->orWhereColumn('service_plans.due_hours', '<=', 'items.meter'))),
             'simpan' => $q->where('status', 'retired'),
             default => $q->inUse(),

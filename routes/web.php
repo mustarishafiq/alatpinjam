@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlertController;
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeskController;
 use App\Http\Controllers\HomeController;
@@ -67,6 +68,13 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
         Route::put('alat/{item}', [ItemController::class, 'update'])->name('items.update');
         Route::post('alat/{item}/siap', [DeskController::class, 'fixed'])->name('fixed');
         Route::post('alat/{item}/tag', [ItemController::class, 'newTag'])->name('tags.new');
+        Route::get('audit', [AuditController::class, 'index'])->name('audit');
+        Route::post('audit', [AuditController::class, 'start'])->name('audit.start');
+        Route::get('audit/{audit}', [AuditController::class, 'show'])->whereNumber('audit')->name('audit.show');
+        Route::post('audit/{audit}/kira', [AuditController::class, 'mark'])->name('audit.mark');
+        Route::get('audit/{audit}/semak', [AuditController::class, 'review'])->name('audit.review');
+        Route::post('audit/{audit}/tamat', [AuditController::class, 'close'])->name('audit.close');
+        Route::delete('audit/{audit}', [AuditController::class, 'destroy'])->name('audit.destroy');
         Route::get('servis', [ServiceController::class, 'index'])->name('service');
         Route::get('servis/rekod.csv', [ServiceController::class, 'csv'])->name('service.csv');
         Route::post('alat/{item}/servis', [ServiceController::class, 'record'])->name('service.record');

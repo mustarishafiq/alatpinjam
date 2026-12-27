@@ -78,10 +78,37 @@ document.addEventListener('click', async e => {
 });
 if ('NDEFReader' in window) $$('[data-nfc],[data-nfcread]').forEach(b => b.hidden = false);
 
+/* ---------- audit stok ---------- */
+const audit = $('[data-audit]'); let queue = Promise.resolve();
+const count = (url, data) => queue = queue.then(async () => {
+  const out = $('[data-hasil]', audit), say = (t, c) => { out.hidden = false; out.className = 'hasil ' + c; out.textContent = t; };
+  try {
+    const r = await fetch(url, { method: 'POST', body: data, headers: { Accept: 'application/json' } }), d = await r.json().catch(() => ({}));
+    if (!r.ok) return say(r.status === 419 || r.status === 401 ? 'Sesi dah tamat. Muat semula halaman ni.' : d.message || 'Tak dapat disimpan. Cuba lagi.', 'salah');
+    $(`[data-item="${d.item}"]`, audit)?.remove();
+    if (d.list) $(`[data-list=${d.list}]`, audit).insertAdjacentHTML('afterbegin', d.html);
+    ['extra', 'found'].forEach(k => $(`[data-kad=${k}]`, audit).hidden = !$(`[data-list=${k}]`, audit).children.length);
+    $('[data-n=found]', audit).textContent = $('[data-bar]', audit).value = d.found; $('[data-habis]', audit).hidden = !!$('[data-list=todo]', audit).children.length;
+    say(d.text, d.list === 'extra' ? 'awas' : '');
+  } catch { say('Tak ada sambungan. Alat ni belum dikira, cuba lagi.', 'salah'); }
+});
+if (audit) document.addEventListener('submit', e => {
+  const f = e.target; if (!f.matches('[data-kira]')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); count(f.action, new FormData(f)); if ('taip' in f.dataset) { f.q.value = ''; f.q.focus(); }
+}, true);
+
 /* ---------- scan ---------- */
 $$('[data-scan]').forEach(box => {
   const v = $('video', box), btn = $('[data-cam]', box), msg = $('[data-cammsg]', box), frame = $('.bingkai', box); let live = false;
-  const go = q => { if (!live) return; live = false; v.srcObject?.getTracks().forEach(t => t.stop()); navigator.vibrate?.(60); location.href = box.dataset.scan + '?q=' + encodeURIComponent(q); };
+  let same = '', at = 0;
+  const go = q => {
+    if (audit) { // kamera kekal terbuka; kod sama yang masih di depan kamera tak dihantar lagi
+      const now = Date.now(), again = q === same && now - at < 2500; same = q; at = now;
+      if (!again) { navigator.vibrate?.(60); const f = $('[data-taip]'), d = new FormData(f); d.set('q', q); count(f.action, d); }
+      return;
+    }
+    if (!live) return; live = false; v.srcObject?.getTracks().forEach(t => t.stop()); navigator.vibrate?.(60); location.href = box.dataset.scan + '?q=' + encodeURIComponent(q);
+  };
   const start = async () => {
     if (!navigator.mediaDevices) { msg.textContent = 'Kamera perlukan sambungan https. Taip kod buat sementara.'; return; }
     try { v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch { msg.textContent = 'Kamera tak dibenarkan. Taip kod di bawah.'; return; }
@@ -91,8 +118,8 @@ $$('[data-scan]').forEach(box => {
     const tick = async () => {
       if (!live) return;
       if (v.videoWidth) try {
-        if (det) { const r = await det.detect(v); if (r[0]) return go(r[0].rawValue); }
-        else if (window.jsQR) { const k = Math.min(1, 720 / v.videoWidth); c.width = v.videoWidth * k; c.height = v.videoHeight * k; x.drawImage(v, 0, 0, c.width, c.height); const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (r && r.data) return go(r.data); }
+        if (det) { const r = await det.detect(v); if (r[0]) { go(r[0].rawValue); if (!audit) return; } }
+        else if (window.jsQR) { const k = Math.min(1, 720 / v.videoWidth); c.width = v.videoWidth * k; c.height = v.videoHeight * k; x.drawImage(v, 0, 0, c.width, c.height); const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (r && r.data) { go(r.data); if (!audit) return; } }
       } catch {}
       setTimeout(tick, 160);
     };

@@ -1,5 +1,5 @@
 <x-layout title="Tempat" tab="places" :back="route('account')">
-<x-slot:actions><button type="button" class="btn utama" data-open="t-baru"><x-ico n="tambah" s="20" />Tambah</button></x-slot:actions>
+<x-slot:actions><a class="btn lembut lebar-saja" href="{{ route('audit') }}">Audit stok</a><button type="button" class="btn utama" data-open="t-baru"><x-ico n="tambah" s="20" />Tambah</button></x-slot:actions>
 <div class="tempat-senarai">
 @forelse ($places as $p)
 <section class="kad tempat-kad"><div class="tempat-foto">@if ($p->photo)<img src="{{ gambar($p->photo) }}" alt="">@else<x-ico n="peta" s="40" />@endif<button type="button" class="bulat" data-open="t-{{ $p->id }}" aria-label="Ubah {{ $p->name }}"><x-ico n="ubah" /></button></div>

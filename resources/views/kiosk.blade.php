@@ -25,7 +25,7 @@
 @elseif ($item && $item->openLoan)
     <div class="kn-siap"><x-face :u="$item->openLoan->user" s="130" /><h2>Ada pada {{ $item->openLoan->user->name }}</h2><p class="{{ $item->openLoan->isLate() ? 'merah' : '' }}">{{ $item->openLoan->dueText() }}</p>
     <form method="post" action="{{ route('kiosk.return', $kiosk) }}">@csrf<input type="hidden" name="item" value="{{ $item->id }}">@if ($item->meter !== null)<label class="medan">Bacaan meter jam <small>(terakhir {{ number_format($item->meter) }})</small><input type="number" name="meter" min="0" max="9999999" inputmode="numeric" value="{{ old('meter') }}"></label>@endif<button class="btn utama besar" name="condition" value="baik">Pulangkan, keadaan baik</button><button class="btn halus besar" name="condition" value="rosak">Pulangkan, ada rosak</button></form></div>
-@elseif ($item)<div class="kn-siap"><h2>{{ $item->state() === 'servis' ? 'Alat ni perlu diservis dulu' : 'Alat ni sedang dibaiki' }}</h2><a class="btn utama besar" href="{{ route('kiosk', $kiosk) }}">Scan alat lain</a></div>
+@elseif ($item)<div class="kn-siap"><h2>{{ ['servis' => 'Alat ni perlu diservis dulu', 'hilang' => 'Alat ni ditanda hilang. Beritahu admin yang kau dah jumpa.', 'simpan' => 'Alat ni dah tak dipakai'][$item->state()] ?? 'Alat ni sedang dibaiki' }}</h2><a class="btn utama besar" href="{{ route('kiosk', $kiosk) }}">Scan alat lain</a></div>
 @else
     @if ($q !== '')<div class="mesej salah" role="alert"><x-ico n="rosak" /><p>Tak jumpa "{{ $q }}". Cuba lagi atau pilih di bawah.</p></div>@endif
     <h2>Scan, atau pilih alat</h2>

@@ -56,6 +56,8 @@ class Activity extends Model
             'moved' => "kemas kini lokasi $i".($l ? " ke $l" : ''),
             'broken' => "lapor $i rosak",
             'fixed' => "sahkan $i dah siap dibaiki",
+            'lost' => "tanda $i hilang",
+            'refound' => "jumpa semula $i",
             'serviced' => "servis $i",
             default => $i,
         };

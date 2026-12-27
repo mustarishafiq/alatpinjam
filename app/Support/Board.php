@@ -17,7 +17,7 @@ class Board
         $pins = $out->map(fn (Item $i) => [
             'id' => $i->id, 'at' => $i->point(), 'item' => $i, 'loan' => $i->openLoan,
         ]);
-        $places = Location::withCount(['items as free' => fn ($q) => $q->whereDoesntHave('openLoan')])->orderBy('name')->get();
+        $places = Location::withCount(['items as free' => fn ($q) => $q->whereDoesntHave('openLoan')->whereNull('lost_at')])->orderBy('name')->get();
 
         return [
             'pins' => $pins->filter(fn ($p) => $p['at'])->values(),
@@ -30,7 +30,7 @@ class Board
     public function week(Carbon $from, ?int $limit = null, ?string $search = null): array
     {
         $end = $from->copy()->addDays(6);
-        $q = Item::inUse()->search($search)->with(['openLoan.user', 'location', 'bookings.user', 'bookings.location'])->orderBy('name')->orderBy('code');
+        $q = Item::inUse()->whereNull('lost_at')->search($search)->with(['openLoan.user', 'location', 'bookings.user', 'bookings.location'])->orderBy('name')->orderBy('code');
         if ($limit) {
             // Di dashboard, tunjuk hanya alat yang ada cerita minggu ini.
             $q->where(fn ($q) => $q->whereHas('openLoan')->orWhereHas('bookings', fn ($q) => $q->whereDate('starts_on', '<=', $end)))->limit($limit);

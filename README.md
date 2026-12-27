@@ -69,6 +69,12 @@ Buka alat > **Tambah jadual**. Boleh ikut masa (setiap 6 bulan), ikut meter jam 
 - Admin diingatkan bila servis dah dekat (7 hari, atau baki 10% jam), bila sampai masa, kemudian setiap minggu.
 - Kos dan resit hanya admin nampak. Semua rekod boleh dimuat turun sebagai CSV.
 
+## Audit stok
+
+Akaun > **Audit stok**. Pilih tempat dan scan alat satu-satu; kamera kekal terbuka. Beberapa admin boleh kira tempat yang sama serentak, dan kiraan yang belum siap boleh disambung kemudian.
+
+Bila ditamatkan, alat yang tak dijumpai boleh ditanda **Hilang** (tak boleh dipinjam), dan alat yang salah tempat boleh terus ditukar lokasinya. Alat yang sedang dipinjam atau diambil semasa audit tak dikira hilang. Bila alat dijumpai semula, tekan **Dah jumpa**. Setiap scan perlukan sambungan internet.
+
 ## Laporan bulanan
 
 Laporan > **Laporan bulanan**. Tekan Cetak, dan pilih "Save as PDF" kalau nak simpan fail. Pinjaman dikira lewat pada bulan alat sepatutnya dipulangkan. Alat dicadangkan untuk diganti bila kos servis 12 bulan sampai separuh harga beli, atau rosak 3 kali. Isi **Harga beli** pada alat, atau lajur Harga seunit dalam Excel, supaya perbandingan tu boleh dibuat.

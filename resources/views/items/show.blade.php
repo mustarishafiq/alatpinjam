@@ -9,7 +9,7 @@
     <div class="butir-gambar"><x-pic :i="$item" s="220" /></div>
     <div class="butir-isi">
         <div class="butir-kod"><span>{{ $item->code }}</span><x-chip :s="$s" /></div>
-        <h2>{{ match ($s) { 'ada' => 'Boleh diambil', 'dibaiki' => 'Sedang dibaiki', 'simpan' => 'Dah disimpan', 'servis' => 'Perlu servis dulu', default => 'Ada pada '.($mine ? 'kau' : $loan->user->name) } }}</h2>
+        <h2>{{ match ($s) { 'ada' => 'Boleh diambil', 'dibaiki' => 'Sedang dibaiki', 'simpan' => 'Dah disimpan', 'servis' => 'Perlu servis dulu', 'hilang' => 'Tak dijumpai', default => 'Ada pada '.($mine ? 'kau' : $loan->user->name) } }}</h2>
         @if ($loan)
         <div class="baris"><x-face :u="$loan->user" s="50" /><div class="isi"><strong>{{ $loan->user->name }}</strong><b class="{{ $loan->isLate() ? 'merah' : 'hijau' }}">{{ $loan->dueText() }}</b></div></div>
         @endif
@@ -32,8 +32,9 @@
             @can('admin')<button type="button" class="btn halus" data-open="pulang">Rekod dipulangkan</button>@endcan
         @elseif ($s === 'dibaiki')@can('admin')<form method="post" action="{{ route('fixed', $item) }}">@csrf<button class="btn utama besar"><x-ico n="ok" />Dah siap dibaiki</button></form>@endcan
         @endif
+        @if ($s === 'hilang')<p class="petua">Ditanda hilang {{ lcfirst(bila($item->lost_at)) }}. Kalau dah jumpa, rekod di mana alat tu sekarang.</p><button type="button" class="btn utama besar" data-open="lokasi"><x-ico n="ok" />Dah jumpa</button>@endif
         @if ($s === 'servis')<p class="petua">Alat ni tak boleh dipinjam sampai servis dibuat.</p>@can('admin')<button type="button" class="btn utama besar" data-open="servis"><x-ico n="servis" />Rekod servis</button>@endcan @endif
-        @if ($s !== 'simpan')<div class="dua"><button type="button" class="btn halus" data-open="lokasi"><x-ico n="peta" s="20" />Kemas kini lokasi</button>@if ($s === 'ada' || $s === 'servis')<button type="button" class="btn halus" data-open="rosak"><x-ico n="rosak" s="20" />Lapor rosak</button>@endif</div>@endif
+        @if (! in_array($s, ['simpan', 'hilang']))<div class="dua"><button type="button" class="btn halus" data-open="lokasi"><x-ico n="peta" s="20" />Kemas kini lokasi</button>@if ($s === 'ada' || $s === 'servis')<button type="button" class="btn halus" data-open="rosak"><x-ico n="rosak" s="20" />Lapor rosak</button>@endif</div>@endif
         </div>
     </div>
 </section>

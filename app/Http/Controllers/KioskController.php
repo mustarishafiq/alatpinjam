@@ -28,7 +28,7 @@ class KioskController extends Controller
             'kiosk' => $kiosk, 'place' => $place, 'q' => $q, 'item' => $item,
             'people' => $item && $item->state() === 'ada' ? User::ours()->where('active', true)->orderBy('name')->get() : collect(),
             'places' => Location::orderBy('name')->get(),
-            'list' => $item ? collect() : Item::where('status', 'ready')->where(fn ($w) => $w->where('home_id', $place->id)->orWhere('location_id', $place->id))
+            'list' => $item ? collect() : Item::where('status', 'ready')->whereNull('lost_at')->where(fn ($w) => $w->where('home_id', $place->id)->orWhere('location_id', $place->id))
                 ->with(['openLoan.user', 'location'])->orderBy('name')->orderBy('code')->limit(200)->get(),
         ]);
     }

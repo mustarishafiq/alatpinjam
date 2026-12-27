@@ -30,6 +30,9 @@ class ToolDesk
             if ($item->status !== 'ready') {
                 $this->no("{$item->name} sedang dibaiki.");
             }
+            if ($item->lost_at) {
+                $this->no("{$item->name} ditanda hilang. Kemas kini lokasinya dulu kalau dah jumpa.");
+            }
             if ($item->blocked()) {
                 $this->no("{$item->name} perlu diservis dulu sebelum boleh dipinjam.");
             }
@@ -85,8 +88,33 @@ class ToolDesk
     {
         DB::transaction(function () use ($item, $by, $d) {
             $item = $this->lock($item);
+            $lost = $item->lost_at !== null;
             $item->openLoan?->update(['location_id' => $d['location_id'] ?? null]);
-            $this->log($item, $by->id, 'moved', $d);
+            $this->log($item, $by->id, $lost ? 'refound' : 'moved', $d);
+            if ($lost) {
+                $this->tellNext($item);
+            }
+        });
+    }
+
+    /** Disahkan ada di tempat yang direkod, contohnya semasa audit. */
+    public function seen(Item $item, User $by, CarbonInterface $at): void
+    {
+        if ($item->lost_at) {
+            $this->move($item, $by, ['location_id' => $item->location_id]);
+        } else {
+            $item->update(['seen_at' => $at]);
+        }
+    }
+
+    public function lose(Item $item, User $by): void
+    {
+        DB::transaction(function () use ($item, $by) {
+            $item = $this->lock($item);
+            if (! $item->openLoan && ! $item->lost_at) {
+                $item->update(['lost_at' => now()]);
+                Activity::create(['item_id' => $item->id, 'user_id' => $by->id, 'type' => 'lost', 'location_id' => $item->location_id]);
+            }
         });
     }
 
@@ -157,6 +185,7 @@ class ToolDesk
         return DB::transaction(function () use ($item, $for, $from, $to, $locationId) {
             $item = $this->lock($item);
             $item->status === 'retired' && $this->no('Alat ni dah disimpan.');
+            $item->lost_at && $this->no("{$item->name} ditanda hilang.");
             $loan = $item->openLoan;
             if ($loan && $loan->isLate()) {
                 $this->no("{$item->name} masih belum dipulangkan oleh {$loan->user->name}.");
@@ -217,7 +246,7 @@ class ToolDesk
             'lat' => $gps ? $d['lat'] : null, 'lng' => $gps ? $d['lng'] : null,
         ]);
         $item->update([
-            'location_id' => $d['location_id'] ?? null, 'seen_at' => now(),
+            'location_id' => $d['location_id'] ?? null, 'seen_at' => now(), 'lost_at' => null,
             'lat' => $gps ? $d['lat'] : null, 'lng' => $gps ? $d['lng'] : null,
         ]);
     }

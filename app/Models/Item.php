@@ -25,7 +25,7 @@ class Item extends Model
 
     protected function casts(): array
     {
-        return ['lat' => 'float', 'lng' => 'float', 'seen_at' => 'datetime', 'price' => 'decimal:2'];
+        return ['lat' => 'float', 'lng' => 'float', 'seen_at' => 'datetime', 'price' => 'decimal:2', 'lost_at' => 'datetime'];
     }
 
     public function home(): BelongsTo
@@ -91,7 +91,7 @@ class Item extends Model
 
     public function scopeFree(Builder $q): void
     {
-        $q->where('status', 'ready')->whereDoesntHave('openLoan')->whereDoesntHave('blockers', fn ($q) => $q
+        $q->where('status', 'ready')->whereNull('lost_at')->whereDoesntHave('openLoan')->whereDoesntHave('blockers', fn ($q) => $q
             ->where(fn ($q) => $q->whereDate('service_plans.due_on', '<', today())->orWhereColumn('service_plans.due_hours', '<=', 'items.meter')));
     }
 
@@ -111,13 +111,14 @@ class Item extends Model
             ->orWhereHas('location', fn ($q) => $has($q, 'locations.name')));
     }
 
-    /** lewat, dipinjam, ada, dibaiki, servis, simpan */
+    /** lewat, dipinjam, hilang, ada, dibaiki, servis, simpan */
     public function state(): string
     {
         return match (true) {
             $this->openLoan !== null => $this->openLoan->isLate() ? 'lewat' : 'dipinjam',
-            $this->status === 'repair' => 'dibaiki',
             $this->status === 'retired' => 'simpan',
+            $this->lost_at !== null => 'hilang',
+            $this->status === 'repair' => 'dibaiki',
             $this->blocked() => 'servis',
             default => 'ada',
         };
