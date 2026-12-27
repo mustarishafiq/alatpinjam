@@ -26,7 +26,7 @@ class PeopleController extends Controller
     {
         $user->load(['openLoans.item', 'openLoans.location']);
 
-        return view('people.show', ['person' => $user, 'history' => Activity::with(['item', 'from', 'by', 'location'])->where('user_id', $user->id)->latest('id')->limit(20)->get()]);
+        return view('people.show', ['person' => $user, 'history' => Activity::stories()->with(['item', 'from', 'by', 'location'])->where('user_id', $user->id)->latest('id')->limit(20)->get()]);
     }
 
     public function store(Request $r)

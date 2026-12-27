@@ -73,6 +73,12 @@ Buka alat > **Tambah jadual**. Boleh ikut masa (setiap 6 bulan), ikut meter jam 
 - Admin diingatkan bila servis dah dekat (7 hari, atau baki 10% jam), bila sampai masa, kemudian setiap minggu.
 - Kos dan resit hanya admin nampak. Semua rekod boleh dimuat turun sebagai CSV.
 
+## Set alat
+
+Alat > **Set alat**. Admin kumpulkan alat yang selalu dibawa bersama, contohnya "Set wiring", dan sesiapa boleh ambil semuanya sekali gus. Alat yang tak ada ditunjuk dan ditinggalkan. Bila pulang, tanda hanya alat yang betul-betul balik; yang tertinggal kekal pada peminjam. Setiap alat masih ada rekod sendiri, dan satu alat boleh ada dalam beberapa set. QR set boleh dicetak dan dilekat pada kotak.
+
+Set belum boleh ditempah, dan belum ada di kaunter tablet.
+
 ## Audit stok
 
 Akaun > **Audit stok**. Pilih tempat dan scan alat satu-satu; kamera kekal terbuka. Beberapa admin boleh kira tempat yang sama serentak, dan kiraan yang belum siap boleh disambung kemudian.

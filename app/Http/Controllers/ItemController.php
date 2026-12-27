@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Models\Kit;
 use App\Models\Location;
 use App\Models\Tag;
 use App\Models\User;
@@ -41,12 +42,12 @@ class ItemController extends Controller
             $q->where('location_id', $place->id);
         }
 
-        return view('items.index', ['items' => $q->paginate(30)->withQueryString(), 'state' => $state, 'place' => $place]);
+        return view('items.index', ['items' => $q->paginate(30)->withQueryString(), 'state' => $state, 'place' => $place, 'kits' => Kit::count()]);
     }
 
     public function show(Request $r, Item $item)
     {
-        $item->load(['openLoan.user', 'openLoan.location', 'location', 'home', 'tags', 'bookings.user', 'plans']);
+        $item->load(['openLoan.user', 'openLoan.location', 'location', 'home', 'tags', 'bookings.user', 'plans', 'kits']);
 
         return view('items.show', [
             'item' => $item, 'loan' => $item->openLoan,
@@ -122,6 +123,9 @@ class ItemController extends Controller
         if ($v !== '' && ($item = self::find($v))) {
             return redirect()->route('items.show', $item);
         }
+        if ($v !== '' && ($kit = Kit::where('tag', $v)->first())) {
+            return redirect()->route('kits.show', $kit);
+        }
 
         return view('scan', ['q' => $v, 'items' => $v !== '' && $r->user()->isAdmin() ? Item::inUse()->orderBy('name')->orderBy('code')->get() : collect()]);
     }
@@ -147,7 +151,7 @@ class ItemController extends Controller
         $d = $r->validate(['value' => 'required|string|max:120', 'item_id' => 'required|integer']);
         $item = Item::findOrFail($d['item_id']);
         $value = self::clean($d['value']);
-        if ($value === '' || self::find($value)) {
+        if ($value === '' || self::find($value) || Kit::where('tag', $value)->exists()) {
             return back()->withErrors(['alat' => 'Tag ni dah dipakai oleh alat lain.']);
         }
         $item->tags()->create(['value' => $value, 'ours' => false]);
@@ -160,7 +164,7 @@ class ItemController extends Controller
         $ids = array_filter(array_map('intval', explode(',', (string) $r->query('id'))));
         $items = Item::inUse()->with('tags')->when($ids, fn ($q) => $q->whereIn('id', $ids))->orderBy('code')->limit(300)->get();
 
-        return view('items.labels', ['labels' => $items->map(fn ($i) => ['item' => $i, 'qr' => ($t = $i->tags->firstWhere('ours', true)) ? self::qr($t->url()) : null])]);
+        return view('items.labels', ['labels' => $items->map(fn ($i) => ['code' => $i->code, 'name' => $i->name, 'qr' => ($t = $i->tags->firstWhere('ours', true)) ? self::qr($t->url()) : null])]);
     }
 
     /** Terima URL tag, nilai barkod, atau kod ukiran. */

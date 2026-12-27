@@ -27,7 +27,7 @@ class HomeController extends Controller
             'late' => $late,
             'free' => Item::free()->with(['openLoan', 'location'])->orderBy('name')->limit(10)->get(),
             'places' => Location::withCount('items')->orderBy('id')->limit(8)->get(),
-            'recent' => Activity::with(['item', 'user', 'from', 'location'])->latest('id')->limit(4)->get(),
+            'recent' => Activity::stories()->with(['item', 'user', 'from', 'location'])->latest('id')->limit(4)->get(),
             'map' => $board->map(),
             'week' => $board->week(today(), 6),
             'any' => Item::exists(),
@@ -63,7 +63,7 @@ class HomeController extends Controller
         return view('feed', [
             'out' => Loan::open()->with(['item', 'user'])->orderBy('due_on')->limit(30)->get(),
             'late' => Loan::late()->with(['item', 'user', 'location'])->orderBy('due_on')->limit(5)->get(),
-            'posts' => Activity::with(['item.openLoan', 'user', 'from', 'by', 'location', 'comments.user'])->latest('id')->simplePaginate(15),
+            'posts' => Activity::stories()->with(['item.openLoan', 'user', 'from', 'by', 'location', 'comments.user'])->latest('id')->simplePaginate(15),
             'waits' => Wait::where('user_id', $r->user()->id)->pluck('item_id')->flip(),
         ]);
     }

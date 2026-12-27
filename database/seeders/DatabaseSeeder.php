@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Activity;
 use App\Models\Item;
+use App\Models\Kit;
 use App\Models\Location;
 use App\Models\ServiceLog;
 use App\Models\ServicePlan;
@@ -84,6 +85,10 @@ class DatabaseSeeder extends Seeder
         }
         ServiceLog::create(['item_id' => $i['GRD-002']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar suis dan bearing', 'done_on' => $t, 'cost' => 88]);
         ServiceLog::create(['item_id' => $i['GEN-001']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar palam pencucuh', 'done_on' => $t, 'cost' => 32]);
+        foreach (['Set pasang pintu' => ['HMR-002', 'GRD-002', 'SPN-010', 'LDR-003', 'TPM-006'], 'Set kerja kayu' => ['HMR-001', 'SAW-002', 'DRL-004', 'TPM-006']] as $n => $codes) {
+            $k = Kit::create(['name' => $n, 'tag' => Tag::freshValue()]);
+            $k->items()->sync(array_map(fn ($c) => $i[$c]->id, $codes));
+        }
         $check = app(StockCheck::class);
         $old = $check->start($w, $u['farid']);
         $check->mark($old, $i['DRL-004'], true);

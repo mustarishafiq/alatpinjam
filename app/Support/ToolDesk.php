@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\Item;
+use App\Models\Kit;
 use App\Models\Loan;
 use App\Models\Location;
 use App\Models\Notice;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Models\Wait;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -41,6 +43,30 @@ class ToolDesk
         });
     }
 
+    /**
+     * Semua atau tiada: kalau satu alat baru saja diambil orang lain, tiada yang direkod.
+     *
+     * @param  list<int>  $ids
+     */
+    public function lendKit(Kit $kit, array $ids, User $to, CarbonInterface $due, array $d = [], ?User $by = null): int
+    {
+        return $this->together($kit, $kit->items()->whereKey($ids)->get(), 'taken',
+            fn (Item $i) => $this->lend($i, $to, $due, $d + ['kit' => $kit], $by));
+    }
+
+    /**
+     * @param  list<int>  $ids  alat yang betul-betul dipulangkan; yang lain kekal pada peminjam
+     * @param  list<int>  $broken
+     * @param  array<int, ?int>  $meters
+     */
+    public function returnKit(Kit $kit, User $holder, array $ids, array $broken, array $meters, array $d, ?User $by = null): int
+    {
+        $loans = $kit->openLoans()->where('user_id', $holder->id)->whereIn('item_id', $ids)->with('item')->get()->keyBy('item_id');
+
+        return $this->together($kit, $loans->pluck('item'), 'returned', fn (Item $i) => $this->giveBack($i,
+            $d + ['kit' => $kit, 'loan' => $loans[$i->id]->id, 'meter' => $meters[$i->id] ?? null], $by, in_array($i->id, $broken, true)));
+    }
+
     /** Serah terus dari tangan ke tangan tanpa balik ke stor. */
     public function handOver(Item $item, User $to, CarbonInterface $due, array $d = [], ?User $by = null): Loan
     {
@@ -65,6 +91,9 @@ class ToolDesk
         DB::transaction(function () use ($item, $d, $by, $broken) {
             $item = $this->lock($item);
             $loan = $item->openLoan ?? $this->no("{$item->name} dah dipulangkan.");
+            if (isset($d['loan']) && $d['loan'] !== $loan->id) {
+                $this->no('Dah bertukar tangan. Muat semula dan cuba lagi.');
+            }
             if (isset($d['meter'])) {
                 if ($d['meter'] < (int) $item->meter) {
                     $this->no('Bacaan meter terakhir ialah '.number_format($item->meter).' jam. Semak semula bacaan yang kau isi.');
@@ -202,6 +231,32 @@ class ToolDesk
         });
     }
 
+    /** Buat perkara sama pada setiap alat, kemudian jadikan satu cerita dalam aktiviti. */
+    private function together(Kit $kit, Collection $items, string $type, callable $do): int
+    {
+        $items->isEmpty() && $this->no('Pilih sekurang-kurangnya satu alat.');
+
+        return DB::transaction(function () use ($kit, $items, $type, $do) {
+            $made = [];
+            // Kunci ikut susunan id supaya dua set yang berkongsi alat tak saling menunggu.
+            foreach ($items->sortBy('id') as $i) {
+                try {
+                    $do($i);
+                } catch (ValidationException $e) {
+                    $this->no("{$i->name} {$i->code}: {$e->getMessage()}");
+                }
+                $made[] = Activity::where('item_id', $i->id)->where('type', $type)->latest('id')->value('id');
+            }
+            if (count($made) > 1) {
+                $lead = array_shift($made);
+                Activity::whereKey($lead)->update(['kit' => $kit->name, 'kit_size' => count($made) + 1]);
+                Activity::whereKey($made)->update(['lead_id' => $lead]);
+            }
+
+            return $items->count();
+        });
+    }
+
     private function open(Item $item, User $to, CarbonInterface $due, array $d, ?User $by, string $type, ?int $from = null): Loan
     {
         if ($due->lt(today())) {
@@ -213,7 +268,7 @@ class ToolDesk
         Wait::where('item_id', $item->id)->where('user_id', $to->id)->delete();
         $loan = Loan::create([
             'item_id' => $item->id, 'open_key' => $item->id, 'user_id' => $to->id, 'taken_at' => now(), 'due_on' => $due,
-            'location_id' => $d['location_id'] ?? null, 'purpose' => $d['purpose'] ?? null,
+            'location_id' => $d['location_id'] ?? null, 'purpose' => $d['purpose'] ?? null, 'kit_id' => isset($d['kit']) ? $d['kit']->id : null,
         ]);
         $this->log($item, $to->id, $type, $d, $by, $from);
 
@@ -242,6 +297,7 @@ class ToolDesk
         Activity::create([
             'item_id' => $item->id, 'user_id' => $userId, 'type' => $type, 'from_user_id' => $from,
             'by_user_id' => $by && $by->id !== $userId ? $by->id : null,
+            'kit' => isset($d['kit']) ? $d['kit']->name : null,
             'location_id' => $d['location_id'] ?? null, 'photo' => $d['photo'] ?? null, 'note' => $d['note'] ?? null,
             'lat' => $gps ? $d['lat'] : null, 'lng' => $gps ? $d['lng'] : null,
         ]);

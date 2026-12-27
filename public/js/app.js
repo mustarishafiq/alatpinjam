@@ -78,6 +78,14 @@ document.addEventListener('click', async e => {
 });
 if ('NDEFReader' in window) $$('[data-nfc],[data-nfcread]').forEach(b => b.hidden = false);
 
+/* ---------- set alat ---------- */
+$$('[data-bilang]').forEach(f => { // butang tunjuk berapa alat yang ditanda
+  const b = $('[data-n-alat]', f), n = () => { const k = $$('[data-ada]:checked', f).length; b.textContent = b.dataset.nAlat.replace('#', k); b.disabled = k < +(f.dataset.bilang || 1); };
+  f.addEventListener('change', n); addEventListener('pageshow', n); n();
+});
+$$('[data-saring]').forEach(i => i.addEventListener('input', () => { const q = i.value.trim().toLowerCase(); let n = 0; $$('[data-cari]').forEach(r => { r.hidden = !r.dataset.cari.includes(q); n += !r.hidden; }); $('[data-kosong]').hidden = n > 0; }));
+$$('[data-saring]').forEach(i => i.addEventListener('keydown', e => e.key === 'Enter' && e.preventDefault()));
+
 /* ---------- audit stok ---------- */
 const audit = $('[data-audit]'); let queue = Promise.resolve();
 const count = (url, data) => queue = queue.then(async () => {

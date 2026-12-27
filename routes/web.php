@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\KioskController;
+use App\Http\Controllers\KitController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\ServiceController;
@@ -51,6 +52,11 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
     Route::delete('tempahan/{booking}', [DeskController::class, 'unbook'])->name('unbook');
     Route::post('aktiviti/{activity}/komen', [DeskController::class, 'comment'])->middleware('throttle:30,1')->name('comment');
 
+    Route::get('set', [KitController::class, 'index'])->name('kits');
+    Route::get('set/{kit}', [KitController::class, 'show'])->whereNumber('kit')->name('kits.show');
+    Route::post('set/{kit}/ambil', [DeskController::class, 'takeKit'])->name('kits.take');
+    Route::post('set/{kit}/pulang', [DeskController::class, 'returnKit'])->name('kits.return');
+
     Route::get('orang', [PeopleController::class, 'index'])->name('people');
     Route::get('orang/{user}', [PeopleController::class, 'show'])->whereNumber('user')->name('people.show');
     Route::get('akaun', [PeopleController::class, 'account'])->name('account');
@@ -68,6 +74,12 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
         Route::put('alat/{item}', [ItemController::class, 'update'])->name('items.update');
         Route::post('alat/{item}/siap', [DeskController::class, 'fixed'])->name('fixed');
         Route::post('alat/{item}/tag', [ItemController::class, 'newTag'])->name('tags.new');
+        Route::get('set/baru', [KitController::class, 'create'])->name('kits.create');
+        Route::post('set', [KitController::class, 'store'])->name('kits.store');
+        Route::get('set/{kit}/ubah', [KitController::class, 'edit'])->name('kits.edit');
+        Route::get('set/{kit}/label', [KitController::class, 'label'])->name('kits.label');
+        Route::put('set/{kit}', [KitController::class, 'update'])->name('kits.update');
+        Route::delete('set/{kit}', [KitController::class, 'destroy'])->name('kits.destroy');
         Route::get('audit', [AuditController::class, 'index'])->name('audit');
         Route::post('audit', [AuditController::class, 'start'])->name('audit.start');
         Route::get('audit/{audit}', [AuditController::class, 'show'])->whereNumber('audit')->name('audit.show');

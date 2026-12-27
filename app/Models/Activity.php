@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTeam;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -43,10 +44,16 @@ class Activity extends Model
         return $this->hasMany(Comment::class);
     }
 
-    /** Ayat selepas nama orang, contohnya "ambil Hammer ke Site A". */
-    public function says(): string
+    /** Untuk suapan: alat yang diambil sebagai set muncul sekali sahaja. */
+    public function scopeStories(Builder $q): void
     {
-        $i = $this->item->name;
+        $q->whereNull('lead_id');
+    }
+
+    /** Ayat selepas nama orang, contohnya "ambil Hammer ke Site A". */
+    public function says(bool $single = false): string
+    {
+        $i = $this->kit_size && ! $single ? "{$this->kit} ({$this->kit_size} alat)" : $this->item->name.($single && $this->kit ? " bersama {$this->kit}" : '');
         $l = $this->location?->name;
 
         return match ($this->type) {

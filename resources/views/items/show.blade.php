@@ -18,6 +18,7 @@
             @if ($loan)<div><dt>Diambil</dt><dd>{{ bila($loan->taken_at) }}</dd></div>@if ($loan->purpose)<div><dt>Untuk</dt><dd>{{ $loan->purpose }}</dd></div>@endif
             @elseif ($item->seen_at)<div><dt>Direkod</dt><dd>{{ bila($item->seen_at) }}</dd></div>@endif
             @if ($item->home && $item->home_id !== $item->location_id)<div><dt>Tempat simpan</dt><dd>{{ $item->home->name }}{{ $item->shelf ? ", {$item->shelf}" : '' }}</dd></div>@endif
+            @if ($item->kits->isNotEmpty())<div><dt>Dalam set</dt><dd>@foreach ($item->kits as $k)<a href="{{ route('kits.show', $k) }}">{{ $k->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach</dd></div>@endif
             @if ($item->serial)<div><dt>No. siri</dt><dd>{{ $item->serial }}</dd></div>@endif
             @if ($item->price !== null && $me->isAdmin())<div><dt>Harga beli</dt><dd>RM{{ number_format($item->price, 2) }}</dd></div>@endif
             @if ($item->notes)<div><dt>Nota</dt><dd>{{ $item->notes }}</dd></div>@endif
@@ -43,7 +44,7 @@
 @endif
 @include('items.service')
 <section class="kad"><h2>Sejarah</h2>
-    @forelse ($history as $a)<div class="baris"><x-face :u="$a->user" /><div class="isi"><strong>{{ $a->user->name }} {{ $a->says() }}</strong><span>{{ bila($a->created_at) }}</span>@if ($a->note)<p>{{ $a->note }}</p>@endif</div>@if ($a->photo)<a href="{{ gambar($a->photo) }}" target="_blank" rel="noopener"><img class="kecil-img" src="{{ gambar($a->photo) }}" alt="Gambar bukti" loading="lazy"></a>@endif</div>@empty<p class="tiada">Belum pernah dipinjam.</p>@endforelse
+    @forelse ($history as $a)<div class="baris"><x-face :u="$a->user" /><div class="isi"><strong>{{ $a->user->name }} {{ $a->says(true) }}</strong><span>{{ bila($a->created_at) }}</span>@if ($a->note)<p>{{ $a->note }}</p>@endif</div>@if ($a->photo)<a href="{{ gambar($a->photo) }}" target="_blank" rel="noopener"><img class="kecil-img" src="{{ gambar($a->photo) }}" alt="Gambar bukti" loading="lazy"></a>@endif</div>@empty<p class="tiada">Belum pernah dipinjam.</p>@endforelse
 </section>
 @can('admin')
 <section class="kad tag-kad" id="tag"><h2>Tag</h2>
