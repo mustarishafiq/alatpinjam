@@ -11,5 +11,5 @@
     </div>
     {{ $items->links('pager') }}
 </section>
-@can('admin')<p class="kaki"><a href="{{ route('labels') }}">Cetak semua label</a><a href="{{ route('items', ['status' => 'simpan']) }}">Alat yang disimpan</a></p>@endcan
+@can('admin')<p class="kaki"><a href="{{ route('import') }}">Import dari Excel</a><a href="{{ route('labels') }}">Cetak semua label</a><a href="{{ route('items', ['status' => 'simpan']) }}">Alat yang disimpan</a></p>@endcan
 </x-layout>

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeskController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\PeopleController;
@@ -54,6 +55,11 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
 
     Route::middleware('can:admin')->group(function () {
         Route::get('alat/baru', [ItemController::class, 'create'])->name('items.create');
+        Route::get('alat/import', [ImportController::class, 'form'])->name('import');
+        Route::post('alat/import', [ImportController::class, 'read'])->middleware('throttle:20,1');
+        Route::get('alat/import/semak', [ImportController::class, 'check'])->name('import.check');
+        Route::post('alat/import/semak', [ImportController::class, 'save']);
+        Route::get('alat/import/templat.xlsx', [ImportController::class, 'template'])->name('import.template');
         Route::post('alat', [ItemController::class, 'store'])->name('items.store');
         Route::get('alat/{item}/ubah', [ItemController::class, 'edit'])->name('items.edit');
         Route::put('alat/{item}', [ItemController::class, 'update'])->name('items.update');

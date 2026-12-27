@@ -44,6 +44,7 @@ document.addEventListener('click', e => {
 
 /* ---------- gambar: kecilkan dalam telefon dulu supaya muat naik laju ---------- */
 document.addEventListener('change', async e => {
+  const f = e.target.closest('[data-fail]'); if (f) { if (f.files[0]) { const b = f.closest('.fail'); b.classList.add('ada'); $('strong', b).textContent = f.files[0].name; $('small', b).textContent = 'Tekan untuk tukar fail'; } return; }
   const i = e.target; if (!i.matches('[data-photo]') || !i.files[0]) return;
   const label = i.closest('.foto'), text = $('span', label); let url;
   try {

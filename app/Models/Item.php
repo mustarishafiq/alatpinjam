@@ -115,9 +115,14 @@ class Item extends Model
         return $l && $l->lat !== null && $l->lng !== null ? [$l->lat, $l->lng] : null;
     }
 
+    public static function prefix(string $name): string
+    {
+        return Str::of(Str::ascii($name))->upper()->replaceMatches('/[^A-Z0-9]/', '')->substr(0, 3)->toString() ?: 'ALT';
+    }
+
     public static function nextCode(string $name): string
     {
-        $prefix = Str::of(Str::ascii($name))->upper()->replaceMatches('/[^A-Z0-9]/', '')->substr(0, 3)->toString() ?: 'ALT';
+        $prefix = static::prefix($name);
         $last = static::where('code', 'like', $prefix.'-%')->pluck('code')
             ->map(fn ($c) => (int) substr($c, strlen($prefix) + 1))->max() ?? 0;
 

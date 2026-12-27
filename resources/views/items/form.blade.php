@@ -1,5 +1,7 @@
 <x-layout title="{{ $item->exists ? 'Ubah alat' : 'Tambah alat' }}" tab="items-form" :back="$item->exists ? route('items.show', $item) : route('items')">
-<form method="post" action="{{ $item->exists ? route('items.update', $item) : route('items.store') }}" enctype="multipart/form-data" class="kad borang sempit">@csrf @if ($item->exists) @method('put') @endif
+<div class="sempit">
+@unless ($item->exists)<a class="kad baris pintas" href="{{ route('import') }}"><i class="bulat hijau"><x-ico n="jadual" /></i><div class="isi"><strong>Banyak alat?</strong><span>Masukkan semua sekali dari Excel</span></div><x-ico n="depan" /></a>@endunless
+<form method="post" action="{{ $item->exists ? route('items.update', $item) : route('items.store') }}" enctype="multipart/form-data" class="kad borang">@csrf @if ($item->exists) @method('put') @endif
     <label class="medan">Nama alat<input name="name" required maxlength="80" value="{{ old('name', $item->name) }}" placeholder="Contoh: Hammer"></label>
     <fieldset class="pilih"><legend>Gambar</legend><div class="ikon-pilih">
         <label><input type="radio" name="icon" value="" @checked(! old('icon', $item->icon))><span><x-ico n="kotak" s="30" w="1.6" /></span>Lain</label>
@@ -15,4 +17,5 @@
     @if ($item->exists)<label class="suis"><input type="checkbox" name="retire" value="1" @checked(old('retire', $item->status === 'retired'))><span>Simpan alat ni<small>Tak dipakai lagi. Sejarah kekal.</small></span></label>@endif
     <button class="btn utama besar">{{ $item->exists ? 'Simpan' : 'Tambah alat' }}</button>
 </form>
+</div>
 </x-layout>

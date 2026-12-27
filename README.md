@@ -38,6 +38,12 @@ SQLite cukup untuk satu syarikat. Untuk banyak syarikat, guna MySQL/MariaDB atau
 
 Peta guna jubin percuma OpenStreetMap, untuk trafik kecil sahaja. Kalau ramai pengguna, tukar `MAP_TILES` dan `MAP_CREDIT` kepada pembekal berbayar.
 
+## Import dari Excel
+
+Alat > Import dari Excel. Terima `.xlsx` dan `.csv` sehingga 5 MB, 5,000 baris dan 2,000 unit. Hanya lajur **Nama alat** wajib, dan tajuk English seperti Item, Qty dan Location dikenali. Senarai ditunjuk untuk disemak dulu sebelum disimpan. Kod yang dah ada dilangkau, jadi fail yang sama boleh dimuat naik semula kalau setiap baris ada kod.
+
+Di server, pastikan `upload_max_filesize` dalam PHP sekurang-kurangnya `5M` (gambar perlukan `15M`), dan `zip` serta `xmlreader` dihidupkan.
+
 ## Kalau tag hilang
 
 Setiap alat ada kod tetap, contohnya `HMR-001`. Ukir atau cat kod tu pada alat. QR, NFC atau barkod kilang cuma cara cepat untuk buka rekod yang sama. Bila tag hilang, tekan **Ganti tag**, dan tag lama terus tak boleh dipakai.
