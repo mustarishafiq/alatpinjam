@@ -20,7 +20,7 @@ Know who has each tool, where it is, and when it is due back. For workshops, bui
 - Scan a QR code, NFC tag or barcode, or type the code engraved on the tool
 - Hand a tool straight to someone else, with a photo and GPS location if you want
 - Book tools ahead on a weekly calendar
-- Borrow a whole tool kit at once
+- Borrow or book a whole tool kit at once
 - Reminders in the app, by e-mail and on WhatsApp
 - Service schedules by date or by hours of use
 - Stock audits, damage reports and a monthly report
@@ -128,7 +128,9 @@ Open a tool > **Add schedule**. A schedule can follow time (every 6 months), an 
 
 Tools > **Tool kits**. Admins group tools that always travel together, such as a wiring kit, and anyone can borrow them all at once. Tools that are not available are shown and left out. On return, tick only what really came back; anything left behind stays with the borrower. Each tool still has its own record, and a tool can be in several kits. A kit's QR code can be printed for its box.
 
-Kits cannot be booked yet, and they are not in the tablet kiosk yet.
+To plan ahead, press **Book kit** and choose the dates. Tools that are taken on those dates are left out, with the reason shown. A kit booking can be cancelled as a whole, or one tool at a time from the calendar. When the last tool that is still out comes back, the person who booked gets one message for the whole kit.
+
+Kits are not in the tablet kiosk yet.
 
 ## Stock audit
 

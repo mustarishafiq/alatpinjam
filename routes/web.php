@@ -56,6 +56,7 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
     Route::get('kits', [KitController::class, 'index'])->name('kits');
     Route::get('kits/{kit}', [KitController::class, 'show'])->whereNumber('kit')->name('kits.show');
     Route::post('kits/{kit}/borrow', [DeskController::class, 'takeKit'])->name('kits.take');
+    Route::post('kits/{kit}/book', [DeskController::class, 'bookKit'])->name('kits.book');
     Route::post('kits/{kit}/return', [DeskController::class, 'returnKit'])->name('kits.return');
 
     Route::get('people', [PeopleController::class, 'index'])->name('people');

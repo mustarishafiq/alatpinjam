@@ -25,6 +25,11 @@ class Kit extends Model
         return $this->hasMany(Loan::class)->whereNull('returned_at')->orderBy('id');
     }
 
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class)->where('status', 'active')->whereDate('ends_on', '>=', today())->orderBy('starts_on')->orderBy('id');
+    }
+
     /** Perlukan items.openLoan dimuatkan. */
     public function ready(): int
     {

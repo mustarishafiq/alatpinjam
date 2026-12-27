@@ -14,6 +14,7 @@ use App\Support\Photos;
 use App\Support\ToolDesk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class DeskController extends Controller
 {
@@ -121,6 +122,21 @@ class DeskController extends Controller
 
     public function book(Request $r, Item $item)
     {
+        $this->desk->book($item, $this->person($r), ...$this->bookInput($r));
+
+        return back()->with('ok', __(':item is booked.', ['item' => $item->name]));
+    }
+
+    public function bookKit(Request $r, Kit $kit)
+    {
+        $n = $this->desk->bookKit($kit, $this->ids($r, 'items'), $this->person($r), ...$this->bookInput($r));
+
+        return redirect()->route('kits.show', $kit)->with('ok', trans_choice(':kit is booked, :n tool.|:kit is booked, :n tools.', $n, ['kit' => $kit->name, 'n' => $n]));
+    }
+
+    /** @return array{0: Carbon, 1: Carbon, 2: ?int} */
+    private function bookInput(Request $r): array
+    {
         $d = $r->validate([
             'from' => 'required|date_format:Y-m-d|after_or_equal:today', 'to' => 'required|date_format:Y-m-d|after_or_equal:from',
             'location_id' => 'nullable|integer', 'user_id' => 'nullable|integer',
@@ -128,19 +144,17 @@ class DeskController extends Controller
         $from = Carbon::parse($d['from']);
         $to = Carbon::parse($d['to']);
         if ($from->diffInDays($to) > 60 || $from->gt(today()->addYear())) {
-            return back()->withErrors(['alat' => __('A booking can last up to 60 days and start within a year from now.')]);
+            throw ValidationException::withMessages(['alat' => __('A booking can last up to 60 days and start within a year from now.')]);
         }
-        $this->desk->book($item, $this->person($r), $from, $to, ToolDesk::placeId($d['location_id'] ?? null));
 
-        return back()->with('ok', __(':item is booked.', ['item' => $item->name]));
+        return [$from, $to, ToolDesk::placeId($d['location_id'] ?? null)];
     }
 
     public function unbook(Request $r, Booking $booking)
     {
         abort_unless($booking->user_id === $r->user()->id || $r->user()->isAdmin(), 403);
-        if ($booking->status === 'active') {
-            $booking->update(['status' => 'cancelled']);
-        }
+        $all = $r->boolean('all') && $booking->batch;
+        Booking::where($all ? ['batch' => $booking->batch] : ['id' => $booking->id])->where('status', 'active')->update(['status' => 'cancelled']);
 
         return back()->with('ok', __('Booking cancelled.'));
     }

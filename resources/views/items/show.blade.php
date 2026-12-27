@@ -40,7 +40,7 @@
     </div>
 </section>
 @if ($item->bookings->isNotEmpty())
-<section class="kad"><h2>{{ __('Bookings') }}</h2>@foreach ($item->bookings as $b)<div class="baris"><x-face :u="$b->user" /><div class="isi"><strong>{{ $b->user->name }}</strong><span>{{ tarikh($b->starts_on) }}{{ $b->starts_on->eq($b->ends_on) ? '' : __(' to :date', ['date' => tarikh($b->ends_on)]) }}</span></div>@if ($b->user_id === $me->id || $me->isAdmin())<form method="post" action="{{ route('unbook', $b) }}">@csrf @method('delete')<button class="btn halus">{{ __('Cancel') }}</button></form>@endif</div>@endforeach</section>
+<section class="kad"><h2>{{ __('Bookings') }}</h2>@foreach ($item->bookings as $b)<div class="baris"><x-face :u="$b->user" /><div class="isi"><strong>{{ $b->user->name }}</strong><span>{{ tarikh($b->starts_on) }}{{ $b->starts_on->eq($b->ends_on) ? '' : __(' to :date', ['date' => tarikh($b->ends_on)]) }}{{ $b->kit ? ', '.$b->kit->name : '' }}</span></div>@if ($b->user_id === $me->id || $me->isAdmin())<form method="post" action="{{ route('unbook', $b) }}">@csrf @method('delete')<button class="btn halus">{{ __('Cancel') }}</button></form>@endif</div>@endforeach</section>
 @endif
 @include('items.service')
 <section class="kad"><h2>{{ __('History') }}</h2>

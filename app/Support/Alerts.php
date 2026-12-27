@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Mail\AlertMail;
 use App\Models\Item;
+use App\Models\Kit;
 use App\Models\Loan;
 use App\Models\Outbox;
 use App\Models\ServicePlan;
@@ -114,6 +115,18 @@ class Alerts
             self::push($u, 'sedia', $dedupe, [$u->name, $u->team->name, $name], [
                 'subject' => __(':item is ready to borrow', ['item' => $item->name]), 'intro' => __('The tool you were waiting for is ready.'),
                 'rows' => [[$name, $item->place(), false]], 'button' => __('See tool'), 'url' => route('items.show', $item->id),
+            ]);
+        });
+    }
+
+    public static function readyKit(User $u, Kit $kit, int $ok, int $n, string $dedupe): void
+    {
+        $u->loadMissing('team');
+        $u->inOwnLanguage(function () use ($u, $kit, $ok, $n, $dedupe) {
+            $state = $ok === $n ? trans_choice('Complete, :n tool|Complete, :n tools', $n, ['n' => $n]) : __(':ok of :n tools available', ['ok' => $ok, 'n' => $n]);
+            self::push($u, 'sedia', $dedupe, [$u->name, $u->team->name, "{$kit->name} ($state)"], [
+                'subject' => __(':item is ready to borrow', ['item' => $kit->name]), 'intro' => __('The kit you booked is ready.'),
+                'rows' => [[$kit->name, $state, false]], 'button' => __('See kit'), 'url' => route('kits.show', $kit->id),
             ]);
         });
     }

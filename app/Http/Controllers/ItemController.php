@@ -47,7 +47,7 @@ class ItemController extends Controller
 
     public function show(Request $r, Item $item)
     {
-        $item->load(['openLoan.user', 'openLoan.location', 'location', 'home', 'tags', 'bookings.user', 'plans', 'kits']);
+        $item->load(['openLoan.user', 'openLoan.location', 'location', 'home', 'tags', 'bookings.user', 'bookings.kit', 'plans', 'kits']);
 
         return view('items.show', [
             'item' => $item, 'loan' => $item->openLoan,

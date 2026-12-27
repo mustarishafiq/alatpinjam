@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\Item;
+use App\Models\Kit;
 use App\Models\Loan;
 use App\Models\Location;
 use App\Models\ServicePlan;
@@ -53,7 +54,7 @@ class HomeController extends Controller
         }
 
         return view('calendar', [
-            'from' => $from, 'week' => $board->week($from, null, $r->query('search')), 'places' => Location::orderBy('name')->get(),
+            'kits' => Kit::has('items')->orderBy('name')->get(['id', 'team_id', 'name']), 'from' => $from, 'week' => $board->week($from, null, $r->query('search')), 'places' => Location::orderBy('name')->get(),
             'people' => $r->user()->isAdmin() ? User::ours()->where('active', true)->orderBy('name')->get() : collect(),
         ]);
     }

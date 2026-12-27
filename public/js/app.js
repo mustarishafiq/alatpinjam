@@ -70,7 +70,7 @@ addEventListener('pageshow', e => { if (e.persisted) $$('form[data-sent]').forEa
 function fillBook(b) { const f = $('[data-bookform]'); f.action = b.book; f.dataset.book = b.book; f.dataset.name = b.name; f.dataset.code = b.code; f.from.value = b.from; f.to.value = b.to; $('#p-tempah-t').textContent = T('Book :name (:code)', b); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-book]:not(form)'); if (b) { fillBook(b.dataset); openPanel('p-tempah'); }
-  const u = e.target.closest('[data-unbook]'); if (u) { $('[data-unbookform]').action = u.dataset.unbook; $('[data-bataltext]').textContent = u.dataset.text; openPanel('p-batal'); }
+  const u = e.target.closest('[data-unbook]'); if (u) { $('[data-unbookform]').action = u.dataset.unbook; $('[data-bataltext]').textContent = u.dataset.text + (u.dataset.kit ? `, ${u.dataset.kit}` : ''); const one = $('[data-batalsatu]'); $('[data-batalset]').hidden = !u.dataset.kit; one.textContent = u.dataset.kit ? one.dataset.set : one.dataset.satu; one.className = `btn besar ${u.dataset.kit ? 'halus' : 'bahaya'}`; openPanel('p-batal'); }
 });
 
 /* ---------- gambar: kecilkan dalam telefon dulu supaya muat naik laju ---------- */
@@ -110,6 +110,18 @@ document.addEventListener('click', async e => {
 if ('NDEFReader' in window) $$('[data-nfc],[data-nfcread]').forEach(b => b.hidden = false);
 
 /* ---------- set alat ---------- */
+$$('[data-tempahset]').forEach(f => { // tarikh berubah: alat yang bertembung dinyahtanda bersama sebabnya
+  const sync = () => {
+    if (f.from.value && f.to.value < f.from.value) f.to.value = f.from.value;
+    $$('[data-sibuk]', f).forEach(c => {
+      const hit = JSON.parse(c.dataset.sibuk).find(([a, b]) => a <= f.to.value && b >= f.from.value), why = $('[data-sebab]', c.parentNode);
+      if (hit && !c.disabled) c.dataset.mahu = c.checked ? 1 : '';
+      if (hit) c.checked = false; else if (c.disabled) c.checked = !!c.dataset.mahu;
+      c.disabled = !!hit; why.hidden = !hit; why.textContent = hit ? hit[2] : ''; c.parentNode.classList.toggle('tak-ada', !!hit);
+    });
+  };
+  f.addEventListener('change', sync); addEventListener('pageshow', sync); sync();
+});
 $$('[data-bilang]').forEach(f => { // butang tunjuk berapa alat yang ditanda
   const b = $('[data-n-alat]', f), n = () => { const k = $$('[data-ada]:checked', f).length; b.textContent = b.dataset.nAlat.split('|').at(k === 1 ? 0 : -1).replace('#', k); b.disabled = k < +(f.dataset.bilang || 1); };
   f.addEventListener('change', n); addEventListener('pageshow', n); n();

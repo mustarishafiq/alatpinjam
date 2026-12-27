@@ -24,6 +24,12 @@ class Booking extends Model
         return $this->belongsTo(Item::class);
     }
 
+    /** Kosong kalau alat ditempah sendiri, atau setnya dah dipadam. */
+    public function kit(): BelongsTo
+    {
+        return $this->belongsTo(Kit::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

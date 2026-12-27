@@ -16,6 +16,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Semua peraturan ambil, pulang, ambil alih dan tempah duduk di sini. */
@@ -106,6 +107,7 @@ class ToolDesk
             if ($broken) {
                 $item->update(['status' => 'repair']);
                 $this->log($item, $loan->user_id, 'broken', ['location_id' => $d['location_id'], 'note' => $d['note'] ?? null], $by);
+                $this->tellKit($this->nextBooking($item));
 
                 return;
             }
@@ -209,9 +211,9 @@ class ToolDesk
         });
     }
 
-    public function book(Item $item, User $for, CarbonInterface $from, CarbonInterface $to, ?int $locationId): Booking
+    public function book(Item $item, User $for, CarbonInterface $from, CarbonInterface $to, ?int $locationId, array $more = []): Booking
     {
-        return DB::transaction(function () use ($item, $for, $from, $to, $locationId) {
+        return DB::transaction(function () use ($item, $for, $from, $to, $locationId, $more) {
             $item = $this->lock($item);
             $item->status === 'retired' && $this->no(__('This tool is retired.'));
             $item->lost_at && $this->no(__(':item is marked lost.', ['item' => $item->name]));
@@ -227,7 +229,35 @@ class ToolDesk
                 $this->no(__(':user has booked it from :date to :date2.', ['user' => $clash->user->name, 'date' => tarikh($clash->starts_on), 'date2' => tarikh($clash->ends_on)]));
             }
 
-            return Booking::create(['item_id' => $item->id, 'user_id' => $for->id, 'location_id' => $locationId, 'starts_on' => $from, 'ends_on' => $to]);
+            return Booking::create($more + ['item_id' => $item->id, 'user_id' => $for->id, 'location_id' => $locationId, 'starts_on' => $from, 'ends_on' => $to]);
+        });
+    }
+
+    /**
+     * Semua atau tiada, tapi setiap alat yang bertembung disebut supaya tak perlu cuba satu-satu.
+     *
+     * @param  list<int>  $ids
+     */
+    public function bookKit(Kit $kit, array $ids, User $for, CarbonInterface $from, CarbonInterface $to, ?int $locationId): int
+    {
+        $items = $kit->items()->whereKey($ids)->get()->sortBy('id');
+        $items->isEmpty() && $this->no(__('Choose at least one tool.'));
+
+        return DB::transaction(function () use ($kit, $items, $for, $from, $to, $locationId) {
+            $more = ['kit_id' => $kit->id, 'batch' => (string) Str::ulid()];
+            $why = [];
+            foreach ($items as $i) {
+                try {
+                    $this->book($i, $for, $from, $to, $locationId, $more);
+                } catch (ValidationException $e) {
+                    $why[] = "{$i->name} {$i->code}: {$e->getMessage()}";
+                }
+            }
+            if ($why) {
+                throw ValidationException::withMessages(['alat' => $why]);
+            }
+
+            return $items->count();
         });
     }
 
@@ -318,12 +348,38 @@ class ToolDesk
             Alerts::ready($w->user, $item);
             $w->delete();
         }
-        $b = $this->clash($item, today(), today()->addDay())->first();
-        if ($b) {
+        $b = $this->nextBooking($item);
+        if ($b && ! $this->tellKit($b)) {
             if (Notice::tell($b->user, fn () => __(':item, which you booked, is ready', ['item' => $item->name]), $url, "sedia-{$b->id}")) {
                 Alerts::ready($b->user, $item, "sedia-{$b->id}");
             }
         }
+    }
+
+    private function nextBooking(Item $item): ?Booking
+    {
+        return $this->clash($item, today(), today()->addDay())->with('kit')->first();
+    }
+
+    /** Satu notis untuk satu set, selepas alat terakhir yang masih dipinjam dipulangkan. Pulangkan false kalau bukan tempahan set. */
+    private function tellKit(?Booking $b): bool
+    {
+        if (! $b?->kit) {
+            return false;
+        }
+        $items = Booking::with('item.openLoan')->where('batch', $b->batch)->where('status', 'active')->get()->pluck('item');
+        if ($items->contains(fn ($i) => $i->openLoan !== null)) {
+            return true;
+        }
+        $n = $items->count();
+        $ok = $items->filter(fn ($i) => $i->state() === 'ada')->count();
+        $text = fn () => $ok === $n ? __(':item, which you booked, is ready', ['item' => $b->kit->name])
+            : __(':kit, which you booked, has :ok of :n tools ready', ['kit' => $b->kit->name, 'ok' => $ok, 'n' => $n]);
+        if ($ok && Notice::tell($b->user, $text, route('kits.show', $b->kit, false), "sedia-{$b->batch}")) {
+            Alerts::readyKit($b->user, $b->kit, $ok, $n, "sedia-{$b->batch}");
+        }
+
+        return true;
     }
 
     private function lock(Item $item): Item

@@ -20,10 +20,11 @@ class KitController extends Controller
 
     public function show(Request $r, Kit $kit)
     {
-        $kit->load(['items.openLoan.user', 'items.location', 'items.bookings.user', 'openLoans.item', 'openLoans.user']);
+        $kit->load(['items.openLoan.user', 'items.location', 'items.bookings.user', 'openLoans.item', 'openLoans.user', 'bookings.user', 'bookings.location']);
         $admin = $r->user()->isAdmin();
 
         return view('kits.show', [
+            'booked' => $kit->bookings->groupBy('batch'), 'busy' => $kit->items->mapWithKeys(fn ($i) => [$i->id => self::busy($i)]),
             'kit' => $kit, 'held' => $kit->openLoans->groupBy('user_id'),
             'places' => Location::orderBy('name')->get(),
             'people' => $admin ? User::ours()->where('active', true)->orderBy('name')->get() : collect(),
@@ -61,6 +62,18 @@ class KitController extends Controller
     public function label(Kit $kit)
     {
         return view('items.labels', ['back' => route('kits.show', $kit), 'labels' => collect([['code' => $kit->name, 'name' => trans_choice(':n tool|:n tools', $kit->items()->count(), ['n' => $kit->items()->count()]), 'qr' => ItemController::qr($kit->url())]])]);
+    }
+
+    /** Bila alat ni tak boleh ditempah: dari, hingga, sebab. Untuk borang sahaja; ToolDesk tetap menyemak. */
+    private static function busy(Item $i): array
+    {
+        $l = $i->openLoan;
+        $loan = $l ? [['', $l->isLate() ? '9999-12-31' : $l->due_on->toDateString(), $l->isLate()
+            ? __('Not returned by :user yet', ['user' => $l->user->name]) : __('With :user until :date', ['user' => $l->user->name, 'date' => tarikh($l->due_on)])]] : [];
+
+        return [...$loan, ...$i->bookings->map(fn ($b) => [$b->starts_on->toDateString(), $b->ends_on->toDateString(), $b->starts_on->eq($b->ends_on)
+            ? __(':user booked :date', ['user' => $b->user->name, 'date' => tarikh($b->starts_on)])
+            : __(':user booked :date to :date2', ['user' => $b->user->name, 'date' => tarikh($b->starts_on), 'date2' => tarikh($b->ends_on)])])];
     }
 
     private function form(Kit $kit)

@@ -30,7 +30,7 @@ class Board
     public function week(Carbon $from, ?int $limit = null, ?string $search = null): array
     {
         $end = $from->copy()->addDays(6);
-        $q = Item::inUse()->whereNull('lost_at')->search($search)->with(['openLoan.user', 'location', 'bookings.user', 'bookings.location'])->orderBy('name')->orderBy('code');
+        $q = Item::inUse()->whereNull('lost_at')->search($search)->with(['openLoan.user', 'location', 'bookings.user', 'bookings.location', 'bookings.kit'])->orderBy('name')->orderBy('code');
         if ($limit) {
             // Di dashboard, tunjuk hanya alat yang ada cerita minggu ini.
             $q->where(fn ($q) => $q->whereHas('openLoan')->orWhereHas('bookings', fn ($q) => $q->whereDate('starts_on', '<=', $end)))->limit($limit);
@@ -40,13 +40,13 @@ class Board
         foreach ($items as $i) {
             $bars = [];
             $busy = [];
-            $put = function (string $kind, Carbon $a, Carbon $b, $user, $id = null) use (&$bars, &$busy, $from, $end) {
+            $put = function (string $kind, Carbon $a, Carbon $b, $user, $id = null, $kit = null) use (&$bars, &$busy, $from, $end) {
                 if ($b->lt($from) || $a->gt($end)) {
                     return;
                 }
                 $s = max(0, (int) $from->diffInDays($a, false));
                 $e = min(6, (int) $from->diffInDays($b, false));
-                $bars[] = ['kind' => $kind, 'start' => $s, 'len' => $e - $s + 1, 'user' => $user, 'id' => $id];
+                $bars[] = ['kind' => $kind, 'start' => $s, 'len' => $e - $s + 1, 'user' => $user, 'id' => $id, 'kit' => $kit];
                 foreach (range($s, $e) as $d) {
                     $busy[$d] = true;
                 }
@@ -56,7 +56,7 @@ class Board
             }
             if (! ($i->openLoan?->isLate())) {
                 foreach ($i->bookings as $b) {
-                    $put('tempah', $b->starts_on->copy()->max(today()), $b->ends_on, $b->user, $b->id);
+                    $put('tempah', $b->starts_on->copy()->max(today()), $b->ends_on, $b->user, $b->id, $b->kit?->name);
                 }
             }
             if ($i->status === 'repair') {

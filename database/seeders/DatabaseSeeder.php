@@ -89,6 +89,7 @@ class DatabaseSeeder extends Seeder
             $k = Kit::create(['name' => $n, 'tag' => Tag::freshValue()]);
             $k->items()->sync(array_map(fn ($c) => $i[$c]->id, $codes));
         }
+        $desk->bookKit($k, $k->items()->pluck('items.id')->all(), $u['siti'], $t->copy()->addDays(6), $t->copy()->addDays(7), $a->id);
         $check = app(StockCheck::class);
         $old = $check->start($w, $u['farid']);
         $check->mark($old, $i['DRL-004'], true);
