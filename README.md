@@ -2,6 +2,10 @@
 
 Sistem untuk tahu siapa pegang alat, di mana, dan bila perlu pulang. Laravel 13, PHP 8.3 ke atas. Tiada langkah `npm`.
 
+<p>
+  <a href="https://ko-fi.com/mustarishafiq"><img src="docs/images/ko-fi.png" alt="Sokong di Ko-fi" width="160"></a>
+</p>
+
 ## Cuba di komputer sendiri
 
 Dengan Laravel Herd: letak folder ni dalam folder Herd, buka terminal di dalamnya, kemudian:
