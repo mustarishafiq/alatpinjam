@@ -17,7 +17,7 @@ class Board
         $pins = $out->map(fn (Item $i) => [
             'id' => $i->id, 'at' => $i->point(), 'item' => $i, 'loan' => $i->openLoan,
         ]);
-        $places = Location::withCount(['items as free' => fn ($q) => $q->whereDoesntHave('openLoan')->whereNull('lost_at')])->orderBy('name')->get();
+        $places = Location::withCount(['items as free' => fn ($q) => $q->free()])->orderBy('name')->get();
 
         return [
             'pins' => $pins->filter(fn ($p) => $p['at'])->values(),

@@ -1,9 +1,11 @@
 <x-layout title="{{ __('People') }}" tab="people">
 @can('admin')<x-slot:actions><button type="button" class="btn utama" data-open="orang-baru"><x-ico n="tambah" s="20" />{{ __('Add') }}</button></x-slot:actions>
 @endcan
+<x-slot:under><p class="tajuk-kecil">{{ trans_choice(':n person|:n people', $people->count(), ['n' => $people->count()]) }}, {{ trans_choice(':n is holding tools|:n are holding tools', $h = $people->filter(fn ($p) => $p->openLoans->isNotEmpty())->count(), ['n' => $h]) }}</p></x-slot:under>
 <div class="orang-grid">
-@foreach ($people as $p)
-<a class="kad baris {{ $p->active ? '' : 'pudar' }}" href="{{ route('people.show', $p) }}"><x-face :u="$p" s="60" /><div class="isi"><strong>{{ $p->name }}@if ($p->isAdmin()) <small>Admin</small>@endif</strong><span>{{ ! $p->active ? __('Account closed') : ($p->openLoans->isEmpty() ? __('Not holding any tools') : $p->openLoans->map(fn ($l) => $l->item->name)->take(3)->implode(', ').($p->openLoans->count() > 3 ? __(' and more') : '')) }}</span>@if ($p->openLoans->contains(fn ($l) => $l->isLate()))<b class="merah">{{ __('Something is late') }}</b>@endif</div>@if ($p->openLoans->isNotEmpty())<span class="pegang" aria-hidden="true">@foreach ($p->openLoans->take(2) as $l)<x-pic :i="$l->item" s="52" />@endforeach @if ($p->openLoans->count() > 2)<b>+{{ $p->openLoans->count() - 2 }}</b>@endif</span>@endif</a>
+@foreach ($people as $p)@php($l = $p->openLoans->sortBy('due_on')->first())
+<a class="orang-kad {{ $l?->isLate() ? 'lewat' : '' }} {{ $p->active ? '' : 'pudar' }}" href="{{ route('people.show', $p) }}"><span class="orang-muka"><x-face :u="$p" s="92" />@if ($l)<span><x-pic :i="$l->item" s="58" />@if (($n = $p->openLoans->count()) > 1)<b>{{ $n }}</b>@endif</span>@endif</span>
+<strong>{{ $p->name }}@if ($p->isAdmin()) <small>Admin</small>@endif</strong><span>{{ ! $p->active ? __('Account closed') : ($l ? $p->openLoans->map(fn ($l) => $l->item->name)->take(2)->implode(', ').($p->openLoans->count() > 2 ? __(' and more') : '') : __('Not holding any tools')) }}</span>@if ($l)<b>{{ $l->dueText() }}</b>@endif</a>
 @endforeach
 </div>
 @can('admin')

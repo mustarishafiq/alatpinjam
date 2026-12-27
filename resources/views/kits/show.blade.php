@@ -14,9 +14,7 @@
     @if ($ok)<button type="button" class="btn {{ $held->has($me->id) ? 'lembut' : 'utama' }} besar" data-open="borrow"><x-ico n="ambil" />{{ $ok === $kit->items->count() ? __('Borrow all') : trans_choice('Borrow the :ok available tool|Borrow the :ok available tools', $ok, ['ok' => $ok]) }}</button>@endif
     @if ($kit->items->isNotEmpty())<button type="button" class="btn lembut besar" data-open="book"><x-ico n="kal" />{{ __('Book kit') }}</button>@endif
 </section>
-<section class="kad"><h2>{{ __('In this kit') }}</h2><div class="senarai">
-@foreach ($kit->items as $i)<a class="baris" href="{{ route('items.show', $i) }}"><x-pic :i="$i" s="52" /><div class="isi"><strong>{{ $i->name }} <small>{{ $i->code }}</small></strong><span>{{ $i->openLoan ? $i->openLoan->user->name.', ' : '' }}{{ $i->place() }}</span></div><x-chip :s="$i->state()" /></a>@endforeach
-</div></section>
+<section class="set-alat"><h2>{{ __('In this kit') }}</h2><div class="alat-grid">@foreach ($kit->items as $i)<x-tool-card :i="$i" />@endforeach</div></section>
 @if ($booked->isNotEmpty())<section class="kad" id="bookings"><h2>{{ __('Bookings') }}</h2><div class="senarai">
 @foreach ($booked as $g)@php($b = $g[0])
 <div class="baris"><x-face :u="$b->user" s="46" /><div class="isi"><strong>{{ $b->user->is($me) ? __('You') : $b->user->name }}</strong><span>{{ tarikh($b->starts_on) }}{{ $b->starts_on->eq($b->ends_on) ? '' : __(' to :date', ['date' => tarikh($b->ends_on)]) }}{{ $b->location ? ', '.$b->location->name : '' }}</span><span>{{ trans_choice(':n tool|:n tools', $g->count(), ['n' => $g->count()]) }}</span></div>@if ($b->user_id === $me->id || $me->isAdmin())<form method="post" action="{{ route('unbook', $b) }}" data-confirm="{{ __('Cancel this booking?') }}">@csrf @method('delete')<input type="hidden" name="all" value="1"><button class="btn halus" aria-label="{{ __('Cancel booking') }}, {{ $b->user->name }}">{{ __('Cancel') }}</button></form>@endif</div>

@@ -26,6 +26,7 @@ class HomeController extends Controller
         return view('home', [
             'mine' => $r->user()->openLoans()->with('item')->get(),
             'late' => $late,
+            'ready' => Item::free()->count(),
             'free' => Item::free()->with(['openLoan', 'location'])->orderBy('name')->limit(10)->get(),
             'places' => Location::withCount('items')->orderBy('id')->limit(8)->get(),
             'recent' => Activity::stories()->with(['item', 'user', 'from', 'location'])->latest('id')->limit(4)->get(),

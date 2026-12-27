@@ -1,4 +1,4 @@
-@props(['title', 'tab' => null, 'back' => null, 'bare' => false])
+@props(['title', 'tab' => null, 'back' => null, 'bare' => false, 'code' => null])
 @php($me = auth()->user())
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
@@ -27,15 +27,16 @@
     </nav>
     <form action="{{ route('items') }}" class="cari" role="search"><x-ico n="cari" s="20" /><input name="search" aria-label="{{ __('Search tools or people') }}" placeholder="{{ __('Search tools or people') }}" value="{{ $tab === 'items' ? request('search') : '' }}"></form>
     <a class="btn putih" href="{{ route('scan') }}"><x-ico n="scan" s="20" />{{ __('Scan') }}</a>
+    @if ($tab === 'home')<a class="loceng cari-ikon" href="{{ route('items') }}#search" aria-label="{{ __('Search tools or people') }}"><x-ico n="cari" s="24" /></a>@endif
     <a class="loceng" href="{{ route('notices') }}" aria-label="{{ __('Notices:x', ['x' => $unread ? __(', :unread unread', ['unread' => $unread]) : '']) }}"><x-ico n="loceng" s="24" />@if ($unread)<b>{{ min($unread, 99) }}</b>@endif</a>
     <a href="{{ route('account') }}" aria-label="{{ __('Account') }}"><x-face :u="$me" s="42" /></a>
 </header>
 @if ($tab !== 'home' && $tab !== 'map')
-<div class="tajuk">
+<div class="tajuk-latar"><div class="tajuk">
     @if ($back)<a class="bulat" href="{{ $back }}" aria-label="{{ __('Back') }}"><x-ico n="kembali" s="24" /></a>@endif
-    <h1>{{ $title }}</h1>
+    <h1>{{ $title }}@if ($code) <small>{{ $code }}</small>@endif</h1>
     {{ $actions ?? '' }}
-</div>
+</div>{{ $under ?? '' }}</div>
 @endif
 @endunless
 @if (session('ok') || $errors->any())

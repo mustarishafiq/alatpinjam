@@ -27,7 +27,7 @@
 @empty<p class="tiada">{{ __('No service costs this month.') }}</p>@endforelse
 @if ($costs->count() > 10)<p class="petua">{{ trans_choice('And :x more tool, :rm.|And :x more tools, :rm.', $costs->count() - 10, ['x' => $costs->count() - 10, 'rm' => $rm($costs->slice(10)->sum('cost'))]) }}</p>@endif</section>
 <section class="kad"><h2>{{ __('Borrowed most') }}</h2>@php($max = max(1, $used->max('n')))
-@forelse ($used as $r)<a class="ukur" href="{{ route('items.show', $r->item) }}"><span>{{ $r->item->name }} <small>{{ $r->item->code }}</small></span><b>{{ trans_choice(':n time|:n times', $r->n, ['n' => $r->n]) }}</b><i style="width: {{ round($r->n / $max * 100) }}%"></i></a>
+@forelse ($used as $r)<a class="ukur" href="{{ route('items.show', $r->item) }}"><span>{{ $r->item->name }} <small>{{ $r->item->code }}</small></span><b>{{ trans_choice(':n time|:n times', $r->n, ['n' => $r->n]) }}</b>@if ($used->min('n') < $max)<i style="width: {{ round($r->n / $max * 100) }}%"></i>@endif</a>
 @empty<p class="tiada">{{ __('No loans this month.') }}</p>@endforelse</section>
 </div>
 </div>

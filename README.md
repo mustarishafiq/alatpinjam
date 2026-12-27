@@ -2,7 +2,7 @@
 
 Know who has each tool, where it is, and when it is due back. For workshops, building sites and any team that shares tools.
 
-![Home page with a map of who has which tool](docs/images/home-desktop.webp)
+![Home page: six tools out, one late, and a map of who has which tool](docs/images/home-desktop.webp)
 
 <p>
   <a href="https://ko-fi.com/mustarishafiq"><img src="docs/images/ko-fi.png" alt="Support me on Ko-fi" width="160"></a>
@@ -17,6 +17,7 @@ Know who has each tool, where it is, and when it is due back. For workshops, bui
 
 **Borrow a tool in a few taps.** Say where it is going and when it is due back. The map and the activity feed update at once.
 
+- See at a glance what is out, who has it and what is late
 - Scan a QR code, NFC tag or barcode, or type the code engraved on the tool
 - Hand a tool straight to someone else, with a photo and GPS location if you want
 - Book tools ahead on a weekly calendar
@@ -35,9 +36,13 @@ Know who has each tool, where it is, and when it is due back. For workshops, bui
 
 ### On a phone
 
-| Home | Tools | Tool kit | Activity | Bahasa Melayu |
-| --- | --- | --- | --- | --- |
-| ![Home](docs/images/home-phone.webp) | ![Tool list](docs/images/tools-phone.webp) | ![Tool kit](docs/images/kit-phone.webp) | ![Activity feed](docs/images/activity-phone.webp) | ![Home in Malay](docs/images/malay-phone.webp) |
+| Home | Tools | One tool | People |
+| --- | --- | --- | --- |
+| ![Home: six tools out, one late, with a button to remind the person](docs/images/home-phone.webp) | ![Tools as picture cards, coloured by status, with the face of whoever has each one](docs/images/tools-phone.webp) | ![A tool's page: who has it, when it is due back and where it is on the map](docs/images/tool-phone.webp) | ![People and the tools they are holding](docs/images/people-phone.webp) |
+
+| Tool kit | Activity | Bahasa Melayu |
+| --- | --- | --- |
+| ![Tool kit](docs/images/kit-phone.webp) | ![Activity feed](docs/images/activity-phone.webp) | ![Home in Malay](docs/images/malay-phone.webp) |
 
 ### On a computer or tablet
 

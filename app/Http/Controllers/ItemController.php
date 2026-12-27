@@ -14,6 +14,7 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,8 +26,22 @@ class ItemController extends Controller
 
     public function index(Request $r)
     {
-        $state = $r->query('status', '');
-        $q = Item::with(['openLoan.user', 'location'])->search($r->query('search'))->orderBy('name')->orderBy('code');
+        $state = is_string($r->query('status')) ? $r->query('status') : '';
+        if (in_array($r->query('view'), ['cards', 'list'], true)) {
+            session(['tools_view' => $r->query('view')]);
+        }
+        $place = $r->query('place') ? Location::find((int) $r->query('place')) : null;
+        $from = fn (string $s) => self::filter(Item::query(), $s)->when($place, fn ($q) => $q->where('location_id', $place->id));
+
+        return view('items.index', [
+            'items' => $from($state)->with(['openLoan.user', 'location'])->search($r->query('search'))->orderBy('name')->orderBy('code')->paginate(30)->appends($r->except('view', 'page')),
+            'counts' => $r->query('search') ? [] : collect(self::STATES)->map(fn ($n, $s) => $from((string) $s)->count())->all(),
+            'state' => $state, 'place' => $place, 'kits' => Kit::with('items')->orderBy('name')->get(), 'cards' => session('tools_view', 'cards') === 'cards',
+        ]);
+    }
+
+    private static function filter(Builder $q, string $state): Builder
+    {
         match ($state) {
             'available' => $q->free(),
             'on-loan' => $q->whereHas('openLoan'),
@@ -37,12 +52,8 @@ class ItemController extends Controller
             'retired' => $q->where('status', 'retired'),
             default => $q->inUse(),
         };
-        $place = $r->query('place') ? Location::find((int) $r->query('place')) : null;
-        if ($place) {
-            $q->where('location_id', $place->id);
-        }
 
-        return view('items.index', ['items' => $q->paginate(30)->withQueryString(), 'state' => $state, 'place' => $place, 'kits' => Kit::count()]);
+        return $q;
     }
 
     public function show(Request $r, Item $item)

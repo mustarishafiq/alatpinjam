@@ -116,6 +116,26 @@ class LoanTest extends TestCase
         $this->actingAs($c->abu)->get('/tools?status=late')->assertSee('Hammer')->assertSee('Lewat 3 hari');
     }
 
+    public function test_laman_utama_dan_senarai_bergambar(): void
+    {
+        $c = $this->company();
+        $gen = Item::create(['code' => 'GEN-1', 'name' => 'Genset', 'home_id' => $c->stor->id, 'location_id' => $c->stor->id]);
+        $this->actingAs($c->ali)->get('/')->assertOk()->assertSee('Semua alat ada')->assertDontSee('papan-lewat', false);
+        $this->post("/tools/{$c->hammer->id}/borrow", ['due' => $this->day(1)]);
+        $this->actingAs($c->abu)->post("/tools/{$gen->id}/borrow", ['due' => $this->day(2)]);
+        $this->get('/')->assertSee('2 alat keluar, tiada yang lewat')->assertSee('Tengah dipinjam');
+        $this->travel(4)->days();
+        // yang paling lama lewat di atas; milik sendiri dapat butang pulang
+        $this->actingAs($c->abu)->get('/')->assertSee('2 alat keluar, 2 lewat')->assertSee('Ali masih pegang Hammer')->assertSee('Lewat 3 hari');
+        $this->actingAs($c->ali)->get('/')->assertSee('Hammer masih ada pada kau')->assertDontSee('papan-aku', false);
+
+        $this->get('/tools?status=late')->assertOk()->assertSee('alat-kad s-lewat', false)->assertViewHas('counts', fn ($n) => $n['late'] === 2 && $n[''] === 2 && $n['available'] === 0);
+        $this->get('/tools?view=list&status=late')->assertDontSee('alat-kad', false)->assertSee('Lewat 3 hari');
+        $this->get('/tools')->assertDontSee('alat-kad', false);
+        $this->get('/tools?view=cards')->assertSee('alat-kad', false);
+        $this->get('/tools?status[]=late')->assertOk();
+    }
+
     public function test_giliran_dapat_notis_bila_dipulangkan(): void
     {
         $c = $this->company();

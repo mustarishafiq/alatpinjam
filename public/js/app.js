@@ -49,7 +49,7 @@ document.addEventListener('click', e => {
   if (due) { const f = due.closest('fieldset'); $('input[type=date]', f).value = due.dataset.due; $$('[data-due]', f).forEach(b => b.setAttribute('aria-pressed', b === due)); }
 });
 document.addEventListener('change', e => { if (e.target.matches('.pilih > input[type=date]')) $$('[data-due]', e.target.parentNode).forEach(b => b.setAttribute('aria-pressed', b.dataset.due === e.target.value)); });
-const fromHash = () => { if (/^#[a-z][\w-]*$/.test(location.hash)) openPanel(location.hash.slice(1)); };
+const fromHash = () => { if (location.hash === '#search') return $('#search input')?.focus(); if (/^#[a-z][\w-]*$/.test(location.hash)) openPanel(location.hash.slice(1)); };
 addEventListener('hashchange', fromHash);
 
 /* Kalau borang dalam panel ditolak, buka semula panel itu bersama mesejnya. */
@@ -195,18 +195,32 @@ $$('[data-map]').forEach(box => {
   let map;
   const build = () => {
     if (map || !box.offsetWidth) return;
-    const d = JSON.parse(box.dataset.map); map = L.map(box, { zoomControl: false }).setView(KL, 10); L.control.zoom({ position: 'topright' }).addTo(map); tiles(map, d.tiles, d.credit);
+    const d = JSON.parse(box.dataset.map), diam = 'diam' in box.dataset, tags = []; map = L.map(box, diam ? { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false } : { zoomControl: false }).setView(KL, 10); if (!diam) L.control.zoom({ position: 'topright' }).addTo(map); tiles(map, d.tiles, d.credit);
     const all = [], marks = {};
-    d.places.forEach(p => { all.push(p.at); const h = el('div', 'titik' + (p.free ? '' : ' habis')); h.append(el('b', '', p.free), el('span', '', p.name)); L.marker(p.at, { icon: L.divIcon({ html: h, iconSize: [140, 70], iconAnchor: [70, 21] }), title: `${p.name}, ${T(':n available', { n: p.free })}`, alt: p.name }).on('click', () => location.href = p.url).addTo(map); });
+    d.places.forEach(p => { all.push(p.at); const h = el('div', 'titik' + (p.free ? '' : ' habis')); h.append(el('b', '', p.free), el('span', '', p.name)); tags.push(h); L.marker(p.at, { icon: L.divIcon({ html: h, iconSize: [140, 70], iconAnchor: [70, 21] }), title: `${p.name}, ${T(':n available', { n: p.free })}`, alt: p.name, keyboard: !diam }).on('click', () => { if (p.url) location.href = p.url; }).addTo(map); });
     const kecil = innerWidth < 700, S = kecil ? 46 : 54, gap = kecil ? 32 : 50, groups = {}; d.pins.forEach(p => (groups[p.at.map(n => n.toFixed(4))] ||= []).push(p));
     const pick = id => { Object.entries(marks).forEach(([k, m]) => { const on = k === String(id); m.getElement()?.firstChild.classList.toggle('pilihan', on); m.setZIndexOffset(on ? 1000 : 100); }); show(id); };
     Object.values(groups).forEach(g => g.forEach((p, k) => {
       all.push(p.at); const h = el('div', 'pin' + (p.late ? ' telat' : '')); let f;
       if (p.photo) { f = el('img', 'face'); f.src = p.photo; f.alt = ''; } else f = el('span', 'face h' + p.hue, p.ini);
       h.append(f); const row = Math.floor(k / 5), n = Math.min(5, g.length - row * 5), dx = ((k % 5) - (n - 1) / 2) * gap;
-      marks[p.id] = L.marker(p.at, { icon: L.divIcon({ html: h, iconSize: [S, S + 6], iconAnchor: [S / 2 - dx, S + 30 + row * (S + 2)] }), title: `${p.name}, ${p.item}`, alt: `${p.name}, ${p.item}`, zIndexOffset: 100 }).on('click', () => pick(p.id)).addTo(map);
+      marks[p.id] = L.marker(p.at, { icon: L.divIcon({ html: h, iconSize: [S, S + 6], iconAnchor: [S / 2 - dx, diam ? S / 2 + 3 : S + 30 + row * (S + 2)] }), title: `${p.name}, ${p.item}`, alt: `${p.name}, ${p.item}`, zIndexOffset: 100, keyboard: !diam }).on('click', () => pick(p.id)).addTo(map);
     }));
     if (all.length > 1) map.fitBounds(L.latLngBounds(all), { paddingTopLeft: kecil ? [58, 96] : [70, 110], paddingBottomRight: kecil ? [58, 52] : [70, 50], maxZoom: 15 }); else if (all.length) map.setView(all[0], 14);
+    // nama tempat pindah ke tepi kalau muka orang menutupnya
+    const label = () => {
+      const muka = $$('.pin, .titik b', box).map(e => [e, e.getBoundingClientRect()]), b = box.getBoundingClientRect();
+      tags.forEach(t => {
+        const s = $('span', t); let best = Infinity, pos = '';
+        ['', 'kanan', 'kiri', 'naik'].forEach(c => {
+          t.classList.remove('kanan', 'kiri', 'naik'); if (c) t.classList.add(c); const r = s.getBoundingClientRect();
+          const kena = muka.reduce((n, [e, m]) => e.parentNode === t ? n : n + Math.max(0, Math.min(r.right, m.right) - Math.max(r.left, m.left)) * Math.max(0, Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top)), 0) + (r.left < b.left || r.right > b.right || r.bottom > b.bottom ? 400 : 0);
+          if (kena < best - 1) { best = kena; pos = c; }
+        });
+        t.classList.remove('kanan', 'kiri', 'naik'); if (pos) t.classList.add(pos);
+      });
+    };
+    map.on('zoomend resize', () => setTimeout(label)); setTimeout(label);
     const first = $('[data-info]:not([hidden])'); if (first && marks[first.dataset.info]) pick(first.dataset.info);
     document.addEventListener('click', e => { const b = e.target.closest('[data-show]'); if (b) { pick(b.dataset.show); b.closest('.lembar')?.scrollTo(0, 0); } });
   };

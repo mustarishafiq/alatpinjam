@@ -3,7 +3,7 @@
 @if ($plans->isEmpty())
 <div class="sempit"><section class="kad belum"><i><x-ico n="servis" s="34" /></i><h2>{{ __('No service schedule yet') }}</h2><p>{{ __('Open a tool that needs service, such as a generator, and press Add schedule.') }}</p><a class="btn utama" href="{{ route('items') }}">{{ __('Choose a tool') }}</a></section></div>
 @else
-<section class="kad angka tiga"><div><strong class="{{ $plans->has('due') ? 'merah' : '' }}">{{ $plans->get('due')?->count() ?? 0 }}</strong>{{ __('need service') }}</div><div><strong>{{ $plans->get('soon')?->count() ?? 0 }}</strong>{{ __('coming up') }}</div><div><strong>{{ number_format($cost, 0) }}</strong>{{ __('RM this year') }}</div></section>
+<section class="angka tiga warna"><div class="{{ $plans->has('due') ? 's-lewat' : 's-ada' }}"><strong class="{{ $plans->has('due') ? 'merah' : '' }}">{{ $plans->get('due')?->count() ?? 0 }}</strong>{{ __('need service') }}</div><div class="s-dipinjam"><strong>{{ $plans->get('soon')?->count() ?? 0 }}</strong>{{ __('coming up') }}</div><div><strong>{{ number_format($cost, 0) }}</strong>{{ __('RM this year') }}</div></section>
 <div class="lajur">
 @foreach ($groups as $k => $title)@if ($plans->has($k))<section class="kad"><h2>{{ $title }}</h2>@foreach ($plans[$k] as $p)<x-plan :p="$p" />@endforeach</section>@endif @endforeach
 </div>

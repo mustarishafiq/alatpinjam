@@ -1,7 +1,7 @@
-@props(['map'])
+@props(['map', 'open' => true])
 @php($all = $map['pins']->concat($map['lost'])->sortBy(fn ($p) => $p['loan']->due_on))
 @forelse ($all as $p)
-<article class="info" data-info="{{ $p['id'] }}" @unless($loop->first) hidden @endunless>
+<article class="info" data-info="{{ $p['id'] }}" @unless($open && $loop->first) hidden @endunless>
     <a class="info-atas" href="{{ route('items.show', $p['id']) }}"><x-pic :i="$p['item']" s="76" /><span><strong>{{ __(':name with :user', ['name' => $p['item']->name, 'user' => $p['loan']->user_id === auth()->id() ? __('you') : $p['loan']->user->name]) }}</strong><span>{{ $p['item']->place() }}</span><b class="{{ $p['loan']->isLate() ? 'merah' : 'hijau' }}">{{ $p['loan']->dueText() }}</b></span></a>
     <div class="dua">
         @if ($p['loan']->user->phone && $p['loan']->user_id !== auth()->id())<a class="btn lembut" href="tel:{{ preg_replace('/[^0-9+]/', '', $p['loan']->user->phone) }}"><x-ico n="tel" s="20" />{{ __('Phone') }}</a>@else<a class="btn lembut" href="{{ route('items.show', $p['id']) }}">{{ __('Details') }}</a>@endif

@@ -130,6 +130,11 @@ class Item extends Model
         };
     }
 
+    public static function stateName(string $s): string
+    {
+        return ['lewat' => __('Late'), 'dipinjam' => __('On loan'), 'ada' => __('Available'), 'dibaiki' => __('In repair'), 'hilang' => __('Lost'), 'servis' => __('Needs service'), 'simpan' => __('Retired')][$s];
+    }
+
     public function place(): string
     {
         $name = $this->location?->name ?? __('No location recorded');
