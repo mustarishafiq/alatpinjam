@@ -27,7 +27,7 @@ class AuditTest extends TestCase
 
     private function mark($c, Audit $a, array $d)
     {
-        return $this->actingAs($c->admin)->postJson("/audit/{$a->id}/kira", $d);
+        return $this->actingAs($c->admin)->postJson("/audit/{$a->id}/count", $d);
     }
 
     public function test_audit_penuh(): void
@@ -38,7 +38,7 @@ class AuditTest extends TestCase
         $this->item($c, 'A-3', ['status' => 'retired']);
         $away = $this->item($c, 'B-1', ['location_id' => $c->site->id]);
         $lent = $this->item($c, 'B-2');
-        $this->actingAs($c->ali)->post("/alat/{$lent->id}/ambil", ['due' => $this->day(1), 'location_id' => $c->site->id])->assertSessionHasNoErrors();
+        $this->actingAs($c->ali)->post("/tools/{$lent->id}/borrow", ['due' => $this->day(1), 'location_id' => $c->site->id])->assertSessionHasNoErrors();
         $a = $this->begin($c);
         $this->assertTrue($this->begin($c)->is($a));
         $this->assertSame(3, $a->rows()->count());
@@ -51,10 +51,10 @@ class AuditTest extends TestCase
         $this->mark($c, $a, ['item' => $keep->id])->assertJson(['found' => 2]);
         $this->mark($c, $a, ['item' => $keep->id, 'here' => 0])->assertJson(['list' => 'todo', 'found' => 1]);
         $this->actingAs($c->admin)->get("/audit/{$a->id}")->assertOk()->assertSee('A-1')->assertDontSee('A-3');
-        $this->actingAs($c->admin)->get("/audit/{$a->id}/semak")->assertOk()->assertSee('Rekod kata ada pada Ali')->assertSee('Tukar lokasi 1 alat');
+        $this->actingAs($c->admin)->get("/audit/{$a->id}/review")->assertOk()->assertSee('Rekod kata ada pada Ali')->assertSee('Tukar lokasi 1 alat');
         $this->assertNull($gone->fresh()->lost_at);
 
-        $this->actingAs($c->admin)->post("/audit/{$a->id}/tamat", ['lost' => [$gone->id, $c->hammer->id], 'fix' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->post("/audit/{$a->id}/finish", ['lost' => [$gone->id, $c->hammer->id], 'fix' => 1])->assertSessionHasNoErrors();
         $this->assertSame(['hilang', 'ada', 'ada', 'dipinjam'], array_map(fn ($i) => $i->fresh()->state(), [$gone, $keep, $c->hammer, $lent]));
         $this->assertSame([$c->stor->id, $c->site->id], [$away->fresh()->location_id, $lent->fresh()->location_id]);
         $this->actingAs($c->admin)->get("/audit/{$a->id}")->assertOk()->assertSee('RM45.50')->assertSee('Masih hilang')->assertSee('Tak ditanda hilang');
@@ -68,21 +68,21 @@ class AuditTest extends TestCase
         $c = $this->company();
         $h = $c->hammer;
         $h->update(['lost_at' => now(), 'status' => 'repair']);
-        $this->actingAs($c->ali)->get("/alat/{$h->id}")->assertOk()->assertSee('Tak dijumpai')->assertSee('Dah jumpa');
-        $this->actingAs($c->ali)->get('/alat?status=hilang')->assertSee('HMR-001');
-        $this->actingAs($c->ali)->post("/alat/{$h->id}/lokasi", ['location_id' => $c->site->id])->assertSessionHasNoErrors();
+        $this->actingAs($c->ali)->get("/tools/{$h->id}")->assertOk()->assertSee('Tak dijumpai')->assertSee('Dah jumpa');
+        $this->actingAs($c->ali)->get('/tools?status=lost')->assertSee('HMR-001');
+        $this->actingAs($c->ali)->post("/tools/{$h->id}/location", ['location_id' => $c->site->id])->assertSessionHasNoErrors();
         $this->assertSame('dibaiki', $h->fresh()->state());
         $h->refresh()->update(['lost_at' => now(), 'status' => 'ready']);
         Wait::create(['item_id' => $h->id, 'user_id' => $c->abu->id]);
-        $this->actingAs($c->ali)->post("/alat/{$h->id}/ambil", ['due' => $this->day(1)])->assertSessionHasErrors('alat');
-        $this->actingAs($c->ali)->post("/alat/{$h->id}/tempah", ['from' => $this->day(1), 'to' => $this->day(1)])->assertSessionHasErrors('alat');
-        $this->actingAs($c->ali)->get('/alat?status=ada')->assertDontSee('HMR-001');
-        $this->get('/kaunter/'.$c->stor->kiosk_token.'?q=HMR-001')->assertOk()->assertSee('ditanda hilang');
+        $this->actingAs($c->ali)->post("/tools/{$h->id}/borrow", ['due' => $this->day(1)])->assertSessionHasErrors('alat');
+        $this->actingAs($c->ali)->post("/tools/{$h->id}/book", ['from' => $this->day(1), 'to' => $this->day(1)])->assertSessionHasErrors('alat');
+        $this->actingAs($c->ali)->get('/tools?status=available')->assertDontSee('HMR-001');
+        $this->get('/kiosk/'.$c->stor->kiosk_token.'?q=HMR-001')->assertOk()->assertSee('ditanda hilang');
         // Dijumpai semula dalam audit seterusnya, dan yang menunggu diberitahu.
         $h->refresh()->update(['location_id' => $c->stor->id]);
         $a = $this->begin($c);
         $this->mark($c, $a, ['q' => 'HMR-001'])->assertOk();
-        $this->actingAs($c->admin)->post("/audit/{$a->id}/tamat")->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->post("/audit/{$a->id}/finish")->assertSessionHasNoErrors();
         $this->assertSame('ada', $h->fresh()->state());
         $this->assertTrue(Activity::where('type', 'refound')->exists());
         $this->assertTrue(Notice::where('user_id', $c->abu->id)->where('text', 'Hammer dah boleh diambil')->exists());
@@ -93,8 +93,8 @@ class AuditTest extends TestCase
         $c = $this->company();
         $a = $this->begin($c);
         $this->travel(5)->minutes();
-        $this->actingAs($c->ali)->post("/alat/{$c->hammer->id}/ambil", ['due' => $this->day(1), 'location_id' => $c->stor->id]);
-        $this->actingAs($c->admin)->post("/audit/{$a->id}/tamat", ['lost' => [$c->hammer->id]]);
+        $this->actingAs($c->ali)->post("/tools/{$c->hammer->id}/borrow", ['due' => $this->day(1), 'location_id' => $c->stor->id]);
+        $this->actingAs($c->admin)->post("/audit/{$a->id}/finish", ['lost' => [$c->hammer->id]]);
         $this->assertSame('moved', $a->rows()->sole()->result);
         $this->assertNull($c->hammer->fresh()->lost_at);
     }
@@ -107,8 +107,8 @@ class AuditTest extends TestCase
         $this->assertSame(0, Audit::count());
         $this->actingAs($c->admin)->post('/audit', ['location_id' => $c->site->id]);
         $b = Audit::sole();
-        $this->actingAs($c->admin)->post("/audit/{$b->id}/tamat");
-        $this->actingAs($c->admin)->delete("/tempat/{$c->site->id}")->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->post("/audit/{$b->id}/finish");
+        $this->actingAs($c->admin)->delete("/places/{$c->site->id}")->assertSessionHasNoErrors();
         $this->actingAs($c->admin)->get("/audit/{$b->id}")->assertOk()->assertSee('Site A');
         $this->actingAs($c->admin)->get('/audit')->assertOk();
     }
@@ -125,6 +125,6 @@ class AuditTest extends TestCase
         $this->mark($a, $y, ['item' => $b->hammer->id])->assertNotFound();
         $this->mark($a, $y, ['q' => $b->tag->url()])->assertStatus(422);
         $this->actingAs($a->ali)->get('/audit')->assertForbidden();
-        $this->actingAs($a->ali)->postJson("/audit/{$y->id}/kira", ['q' => 'HMR-001'])->assertForbidden();
+        $this->actingAs($a->ali)->postJson("/audit/{$y->id}/count", ['q' => 'HMR-001'])->assertForbidden();
     }
 }

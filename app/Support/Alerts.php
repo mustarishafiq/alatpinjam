@@ -70,7 +70,7 @@ class Alerts
             $rows = $loans->map(fn ($l) => [__(':label with :user', ['label' => self::label($l->item), 'user' => $l->user->name]), $l->dueText(), true])->all();
             self::push($admin, 'lewat', 'lewat-'.today()->toDateString(), [$admin->name, $admin->team->name, self::list($rows)], [
                 'subject' => trans_choice(':n tool is overdue|:n tools are overdue', count($rows), ['n' => count($rows)]), 'intro' => __('These tools have not been returned.'), 'rows' => $rows,
-                'button' => __('See late tools'), 'url' => route('items', ['status' => 'lewat']),
+                'button' => __('See late tools'), 'url' => route('items', ['status' => 'late']),
             ]);
         });
     }

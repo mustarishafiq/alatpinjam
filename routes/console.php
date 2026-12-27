@@ -58,7 +58,7 @@ Artisan::command('alat:ingatkan', function () {
         $plans = collect($plans)->sortByDesc(fn ($p) => $p->stage($p->item->meter) === 'due')->values();
         foreach (User::where('team_id', $id)->where('role', 'admin')->where('active', true)->get() as $admin) {
             foreach ($plans as $p) {
-                $n += (int) Notice::tell($admin, fn () => "{$p->item->name} {$p->item->code}, ".lcfirst($p->name).': '.lcfirst($p->dueText($p->item->meter)), route('items.show', $p->item_id, false).'#kad-servis', "servis-{$p->id}-".today()->toDateString());
+                $n += (int) Notice::tell($admin, fn () => "{$p->item->name} {$p->item->code}, ".lcfirst($p->name).': '.lcfirst($p->dueText($p->item->meter)), route('items.show', $p->item_id, false).'#service-card', "servis-{$p->id}-".today()->toDateString());
             }
             Alerts::service($admin, $plans);
         }

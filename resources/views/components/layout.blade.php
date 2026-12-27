@@ -25,7 +25,7 @@
         @endforeach
         @can('admin')<a href="{{ route('places') }}" @if($tab === 'places') aria-current="page" @endif>{{ __('Places') }}</a><a href="{{ route('service') }}" @if($tab === 'service') aria-current="page" @endif>{{ __('Service') }}</a><a href="{{ route('reports') }}" @if($tab === 'reports') aria-current="page" @endif>{{ __('Reports') }}</a>@endcan
     </nav>
-    <form action="{{ route('items') }}" class="cari" role="search"><x-ico n="cari" s="20" /><input name="cari" aria-label="{{ __('Search tools or people') }}" placeholder="{{ __('Search tools or people') }}" value="{{ $tab === 'items' ? request('cari') : '' }}"></form>
+    <form action="{{ route('items') }}" class="cari" role="search"><x-ico n="cari" s="20" /><input name="search" aria-label="{{ __('Search tools or people') }}" placeholder="{{ __('Search tools or people') }}" value="{{ $tab === 'items' ? request('search') : '' }}"></form>
     <a class="btn putih" href="{{ route('scan') }}"><x-ico n="scan" s="20" />{{ __('Scan') }}</a>
     <a class="loceng" href="{{ route('notices') }}" aria-label="{{ __('Notices:x', ['x' => $unread ? __(', :unread unread', ['unread' => $unread]) : '']) }}"><x-ico n="loceng" s="24" />@if ($unread)<b>{{ min($unread, 99) }}</b>@endif</a>
     <a href="{{ route('account') }}" aria-label="{{ __('Account') }}"><x-face :u="$me" s="42" /></a>

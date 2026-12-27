@@ -30,7 +30,7 @@ class MonthlyTest extends TestCase
         $this->assertSame(['loans' => 3, 'due' => 4, 'late' => 2, 'ontime' => 50, 'cost' => 0.0, 'broken' => 0], $m->totals());
         $this->assertSame([['Abu', 1, 2, 5, 1], ['Ali', 1, 2, 2, 0]], $m->people()->map(fn ($p) => [$p->user->name, $p->late, $p->due, $p->worst, $p->open])->all());
         $this->assertSame(1, (new Monthly(Carbon::parse('2027-02-01')))->totals()['loans']);
-        $this->actingAs($c->admin)->get('/laporan/bulanan')->assertOk()->assertSee('Mac 2027')->assertSee('50%')->assertSee('Belum pulang, lewat 5 hari');
+        $this->actingAs($c->admin)->get('/reports/monthly')->assertOk()->assertSee('Mac 2027')->assertSee('50%')->assertSee('Belum pulang, lewat 5 hari');
         // Belum sampai tarikh pulang, jadi belum dikira.
         $this->travelTo('2027-03-10 10:00');
         $this->assertSame(3, (new Monthly(today()))->totals()['due']);
@@ -57,7 +57,7 @@ class MonthlyTest extends TestCase
         $this->assertSame(['A', 'D'], $m->replace()->pluck('item.code')->all());
         $this->assertSame([['B', 49.0], ['A', 30.0]], $m->costs()->map(fn ($r) => [$r->item->code, $r->cost])->all());
         $this->assertSame([79.0, 3], [$m->totals()['cost'], $m->totals()['broken']]);
-        $this->actingAs($c->admin)->get('/laporan/bulanan')->assertOk()->assertSee('50% daripada harga')->assertSee('rosak 3 kali');
+        $this->actingAs($c->admin)->get('/reports/monthly')->assertOk()->assertSee('50% daripada harga')->assertSee('rosak 3 kali');
     }
 
     public function test_syarikat_lain_dan_ahli(): void
@@ -65,21 +65,21 @@ class MonthlyTest extends TestCase
         $a = $this->company();
         $b = $this->company('B');
         ServiceLog::create(['item_id' => $b->hammer->id, 'user_id' => $b->admin->id, 'work' => 'x', 'done_on' => today(), 'cost' => 777]);
-        $this->actingAs($a->admin)->get('/laporan/bulanan')->assertOk()->assertDontSee('777');
-        $this->actingAs($b->admin)->get('/laporan/bulanan')->assertSee('RM777');
+        $this->actingAs($a->admin)->get('/reports/monthly')->assertOk()->assertDontSee('777');
+        $this->actingAs($b->admin)->get('/reports/monthly')->assertSee('RM777');
         foreach (['2099-01', '2026-13', 'x', '2020-05'] as $q) {
-            $this->actingAs($a->admin)->get("/laporan/bulanan?bulan=$q")->assertOk();
+            $this->actingAs($a->admin)->get("/reports/monthly?month=$q")->assertOk();
         }
-        $this->actingAs($a->admin)->get('/laporan/bulanan?bulan[]=1')->assertOk();
-        $this->actingAs($a->ali)->get('/laporan/bulanan')->assertForbidden();
+        $this->actingAs($a->admin)->get('/reports/monthly?month[]=1')->assertOk();
+        $this->actingAs($a->ali)->get('/reports/monthly')->assertForbidden();
     }
 
     public function test_harga_beli(): void
     {
         $c = $this->company();
-        $this->actingAs($c->admin)->put("/alat/{$c->hammer->id}", ['name' => 'Hammer', 'price' => '28.90'])->assertSessionHasNoErrors();
-        $this->actingAs($c->admin)->get("/alat/{$c->hammer->id}")->assertSee('RM28.90');
-        $this->actingAs($c->ali)->get("/alat/{$c->hammer->id}")->assertDontSee('28.90');
+        $this->actingAs($c->admin)->put("/tools/{$c->hammer->id}", ['name' => 'Hammer', 'price' => '28.90'])->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->get("/tools/{$c->hammer->id}")->assertSee('RM28.90');
+        $this->actingAs($c->ali)->get("/tools/{$c->hammer->id}")->assertDontSee('28.90');
         $rows = ItemImport::map([1 => ['Item', 'Qty', 'Harga (RM)'], 2 => ['Drill', '2', 'RM 1,250.50'], 3 => ['Pahat', '1', 'murah'], 4 => ['Playar', '1', '']])['rows'];
         $this->assertCount(1, ItemImport::plan($rows)['bad']);
         ItemImport::save($rows);

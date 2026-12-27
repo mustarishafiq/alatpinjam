@@ -68,7 +68,7 @@ Set `APP_URL` in `.env` to the same address, because QR codes and invitation lin
 | farid@example.test | Admin |
 | ali@example.test, abu@example.test, siti@example.test | Member |
 
-To start empty, run `php artisan migrate:fresh`, then register at `/daftar`.
+To start empty, run `php artisan migrate:fresh`, then register at `/register`.
 
 ## Languages
 
@@ -76,7 +76,7 @@ The system starts in English. Each person can switch to Bahasa Melayu on the log
 
 To make Malay the default, set `APP_LOCALE=ms` in `.env`.
 
-English text is in the code, and the Malay text is in `lang/ms.json`. The text in `public/js/app.js` has its own short list at the top of that file. Web addresses, such as `/alat`, are Malay in both languages.
+English text is in the code, and the Malay text is in `lang/ms.json`. The text in `public/js/app.js` has its own short list at the top of that file.
 
 ## Install on a server
 

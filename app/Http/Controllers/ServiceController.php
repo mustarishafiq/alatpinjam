@@ -47,7 +47,7 @@ class ServiceController extends Controller
             }
         });
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', $items->count() > 1 ? __('Schedule added for :n :item.', ['n' => $items->count(), 'item' => $item->name]) : __('Service schedule added.'));
+        return redirect()->to(route('items.show', $item).'#service-card')->with('ok', $items->count() > 1 ? __('Schedule added for :n :item.', ['n' => $items->count(), 'item' => $item->name]) : __('Service schedule added.'));
     }
 
     public function savePlan(Request $r, ServicePlan $plan)
@@ -59,14 +59,14 @@ class ServiceController extends Controller
             $item->update(['meter' => $hours]);
         }
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', __('Service schedule updated.'));
+        return redirect()->to(route('items.show', $item).'#service-card')->with('ok', __('Service schedule updated.'));
     }
 
     public function dropPlan(ServicePlan $plan)
     {
         $plan->delete();
 
-        return redirect()->to(route('items.show', $plan->item_id).'#kad-servis')->with('ok', __('Schedule removed. Old service records are kept.'));
+        return redirect()->to(route('items.show', $plan->item_id).'#service-card')->with('ok', __('Schedule removed. Old service records are kept.'));
     }
 
     public function record(Request $r, Item $item)
@@ -79,7 +79,7 @@ class ServiceController extends Controller
         $d['photo'] = Photos::store($r->file('photo'));
         $this->desk->service($item, $r->user(), $d, $r->boolean('ready'));
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', __('Service of :item recorded.', ['item' => $item->name]));
+        return redirect()->to(route('items.show', $item).'#service-card')->with('ok', __('Service of :item recorded.', ['item' => $item->name]));
     }
 
     public function dropLog(ServiceLog $log)
@@ -95,7 +95,7 @@ class ServiceController extends Controller
     {
         $item->update($r->validate(['meter' => 'required|integer|min:0|max:9999999']));
 
-        return redirect()->to(route('items.show', $item).'#kad-servis')->with('ok', __('Hour meter updated.'));
+        return redirect()->to(route('items.show', $item).'#service-card')->with('ok', __('Hour meter updated.'));
     }
 
     public function csv()

@@ -7,7 +7,7 @@
 @endif
 @foreach ($late as $l)
 <section class="kad amaran"><x-face :u="$l->user" /><div class="isi"><strong>{{ $l->user_id === auth()->id() ? __('You') : $l->user->name }}, {{ lcfirst($l->dueText()) }}</strong><span>{{ $l->item->name }}{{ $l->location ? __(' at :location', ['location' => $l->location->name]) : '' }}</span></div>
-    @if ($l->user_id === auth()->id())<a class="btn bahaya" href="{{ route('items.show', $l->item) }}#pulang">{{ __('Return') }}</a>@else<form method="post" action="{{ route('remind', $l->item) }}">@csrf<button class="btn bahaya">{{ __('Remind') }}</button></form>@endif</section>
+    @if ($l->user_id === auth()->id())<a class="btn bahaya" href="{{ route('items.show', $l->item) }}#return">{{ __('Return') }}</a>@else<form method="post" action="{{ route('remind', $l->item) }}">@csrf<button class="btn bahaya">{{ __('Remind') }}</button></form>@endif</section>
 @endforeach
 @php($shown = [])
 @forelse ($posts as $a)

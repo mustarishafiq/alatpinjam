@@ -24,18 +24,18 @@
             @if ($item->notes)<div><dt>{{ __('Notes') }}</dt><dd>{{ $item->notes }}</dd></div>@endif
         </dl>
         <div class="aksi">
-        @if ($s === 'ada')<button type="button" class="btn utama besar" data-open="ambil"><x-ico n="ambil" />{{ __('Borrow') }}</button>
-        @elseif ($mine)<button type="button" class="btn utama besar" data-open="pulang"><x-ico n="pulang" />{{ __('Return tool') }}</button>
-        @elseif ($loan)<button type="button" class="btn utama besar" data-open="alih"><x-ico n="tukar" />{{ __('Take over') }}</button>
+        @if ($s === 'ada')<button type="button" class="btn utama besar" data-open="borrow"><x-ico n="ambil" />{{ __('Borrow') }}</button>
+        @elseif ($mine)<button type="button" class="btn utama besar" data-open="return"><x-ico n="pulang" />{{ __('Return tool') }}</button>
+        @elseif ($loan)<button type="button" class="btn utama besar" data-open="take-over"><x-ico n="tukar" />{{ __('Take over') }}</button>
             <div class="dua">@if ($loan->user->phone)<a class="btn lembut" href="tel:{{ preg_replace('/[^0-9+]/', '', $loan->user->phone) }}"><x-ico n="tel" s="20" />{{ __('Phone') }}</a><a class="btn lembut" target="_blank" rel="noopener" href="https://wa.me/{{ $loan->user->waNumber() }}?text={{ rawurlencode(__('Hi :user, could you return :item (:code)? :duetext.', ['user' => $loan->user->name, 'item' => $item->name, 'code' => $item->code, 'duetext' => $loan->dueText()])) }}"><x-ico n="wa" s="20" />WhatsApp</a>@endif
             <form method="post" action="{{ route('remind', $item) }}">@csrf<button class="btn lembut"><x-ico n="loceng" s="20" />{{ __('Remind') }}</button></form>
             <form method="post" action="{{ route('wait', $item) }}">@csrf<button class="btn lembut">{{ $waiting ? __('Leave the queue') : __('I need it next') }}</button></form></div>
-            @can('admin')<button type="button" class="btn halus" data-open="pulang">{{ __('Record return') }}</button>@endcan
+            @can('admin')<button type="button" class="btn halus" data-open="return">{{ __('Record return') }}</button>@endcan
         @elseif ($s === 'dibaiki')@can('admin')<form method="post" action="{{ route('fixed', $item) }}">@csrf<button class="btn utama besar"><x-ico n="ok" />{{ __('Repair finished') }}</button></form>@endcan
         @endif
-        @if ($s === 'hilang')<p class="petua">{{ __('Marked lost :lcfirst. If you found it, record where it is now.', ['lcfirst' => lcfirst(bila($item->lost_at))]) }}</p><button type="button" class="btn utama besar" data-open="lokasi"><x-ico n="ok" />{{ __('Found it') }}</button>@endif
+        @if ($s === 'hilang')<p class="petua">{{ __('Marked lost :lcfirst. If you found it, record where it is now.', ['lcfirst' => lcfirst(bila($item->lost_at))]) }}</p><button type="button" class="btn utama besar" data-open="location"><x-ico n="ok" />{{ __('Found it') }}</button>@endif
         @if ($s === 'servis')<p class="petua">{{ __('This tool cannot be borrowed until it is serviced.') }}</p>@can('admin')<button type="button" class="btn utama besar" data-open="servis"><x-ico n="servis" />{{ __('Record service') }}</button>@endcan @endif
-        @if (! in_array($s, ['simpan', 'hilang']))<div class="dua"><button type="button" class="btn halus" data-open="lokasi"><x-ico n="peta" s="20" />{{ __('Update location') }}</button>@if ($s === 'ada' || $s === 'servis')<button type="button" class="btn halus" data-open="rosak"><x-ico n="rosak" s="20" />{{ __('Report damage') }}</button>@endif</div>@endif
+        @if (! in_array($s, ['simpan', 'hilang']))<div class="dua"><button type="button" class="btn halus" data-open="location"><x-ico n="peta" s="20" />{{ __('Update location') }}</button>@if ($s === 'ada' || $s === 'servis')<button type="button" class="btn halus" data-open="broken"><x-ico n="rosak" s="20" />{{ __('Report damage') }}</button>@endif</div>@endif
         </div>
     </div>
 </section>
@@ -56,31 +56,31 @@
 @endcan
 </div>
 @if ($s === 'ada')
-<x-panel id="ambil" title="{{ __('Borrow :item', ['item' => $item->name]) }}"><form method="post" action="{{ route('take', $item) }}" enctype="multipart/form-data">@csrf
+<x-panel id="borrow" title="{{ __('Borrow :item', ['item' => $item->name]) }}"><form method="post" action="{{ route('take', $item) }}" enctype="multipart/form-data">@csrf
     <x-who :people="$people" /><x-place-select :places="$places" /><x-due />
     <label class="medan">{{ __('What for?') }} <small>{{ __('(optional)') }}</small><input name="purpose" maxlength="120" value="{{ old('purpose') }}" placeholder="{{ __('Example: hanging a door') }}"></label>
     <x-photo-input label="{{ __('Take a photo of its condition') }}" /><x-gps />
     <button class="btn utama besar">{{ __('Borrow') }}</button></form></x-panel>
 @endif
 @if ($s === 'ada' || $s === 'servis')
-<x-panel id="rosak" title="{{ __('Report damage') }}"><form method="post" action="{{ route('broken', $item) }}" enctype="multipart/form-data">@csrf
+<x-panel id="broken" title="{{ __('Report damage') }}"><form method="post" action="{{ route('broken', $item) }}" enctype="multipart/form-data">@csrf
     <label class="medan">{{ __('What is damaged?') }}<textarea name="note" required maxlength="500" rows="3">{{ old('note') }}</textarea></label><x-photo-input label="{{ __('Add photo') }}" /><button class="btn bahaya besar">{{ __('Send report') }}</button></form></x-panel>
 @endif
 @if ($loan && ! $mine)
-<x-panel id="alih" title="{{ __('Take over :item', ['item' => $item->name]) }}"><form method="post" action="{{ route('handover', $item) }}" enctype="multipart/form-data">@csrf
+<x-panel id="take-over" title="{{ __('Take over :item', ['item' => $item->name]) }}"><form method="post" action="{{ route('handover', $item) }}" enctype="multipart/form-data">@csrf
     <p>{{ __('Use this when :user has handed the tool straight to you.', ['user' => $loan->user->name]) }}</p>
     <x-who :people="$people->where('id', '!=', $loan->user_id)" /><x-place-select :places="$places" :value="$loan->location_id" /><x-due /><x-photo-input label="{{ __('Take a photo of its condition') }}" /><x-gps />
     <button class="btn utama besar">{{ __('Take over') }}</button></form></x-panel>
 @endif
 @if ($loan && ($mine || $me->isAdmin()))
-<x-panel id="pulang" title="{{ __('Return :item', ['item' => $item->name]) }}"><form method="post" action="{{ route('return', $item) }}" enctype="multipart/form-data">@csrf
+<x-panel id="return" title="{{ __('Return :item', ['item' => $item->name]) }}"><form method="post" action="{{ route('return', $item) }}" enctype="multipart/form-data">@csrf
     <x-place-select :places="$places" :value="$item->home_id" label="{{ __('Where are you putting it?') }}" empty="{{ __('Its storage place') }}" />
     <fieldset class="pilih"><legend>{{ __('Condition') }}</legend><div class="pil radio"><label><input type="radio" name="condition" value="baik" checked>{{ __('Good') }}</label><label><input type="radio" name="condition" value="rosak">{{ __('Damaged') }}</label></div></fieldset>
     @if ($item->meter !== null)<label class="medan">{{ __('Hour meter reading') }} <small>{{ __('(last :n)', ['n' => number_format($item->meter)]) }}</small><input type="number" name="meter" min="0" max="9999999" inputmode="numeric" value="{{ old('meter') }}"></label>@endif
     <label class="medan">{{ __('Notes') }} <small>{{ __('(optional)') }}</small><input name="note" maxlength="500" value="{{ old('note') }}"></label><x-photo-input label="{{ __('Take a photo') }}" />
     <button class="btn utama besar">{{ __('Return tool') }}</button></form></x-panel>
 @endif
-<x-panel id="lokasi" title="{{ __('Update location') }}"><form method="post" action="{{ route('move', $item) }}" enctype="multipart/form-data">@csrf
+<x-panel id="location" title="{{ __('Update location') }}"><form method="post" action="{{ route('move', $item) }}" enctype="multipart/form-data">@csrf
     <x-place-select :places="$places" :value="$item->location_id" label="{{ __('Where is the tool?') }}" empty="{{ __('Somewhere else') }}" /><x-gps /><label class="medan">{{ __('Notes') }} <small>{{ __('(optional)') }}</small><input name="note" maxlength="500"></label><x-photo-input label="{{ __('Add photo') }}" />
     <button class="btn utama besar">{{ __('Save location') }}</button></form></x-panel>
 </x-layout>

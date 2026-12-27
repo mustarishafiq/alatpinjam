@@ -106,9 +106,9 @@ class AlertTest extends TestCase
         $c = $this->company();
         $c->ali->update(['wa_on' => true, 'mail_on' => false]);
         $this->borrow($c, 2);
-        $this->actingAs($c->admin)->post("/alat/{$c->hammer->id}/ingatkan")->assertSessionHas('ok', 'Notis dah dihantar kepada Ali, dan dihantar juga melalui WhatsApp.');
+        $this->actingAs($c->admin)->post("/tools/{$c->hammer->id}/remind")->assertSessionHas('ok', 'Notis dah dihantar kepada Ali, dan dihantar juga melalui WhatsApp.');
         $this->assertSame('sent', $this->box()->sole()->status);
-        $this->actingAs($c->admin)->post("/alat/{$c->hammer->id}/ingatkan");
+        $this->actingAs($c->admin)->post("/tools/{$c->hammer->id}/remind");
         Http::assertSentCount(1);
     }
 
@@ -117,8 +117,8 @@ class AlertTest extends TestCase
         Mail::fake();
         $c = $this->company();
         $this->borrow($c, 2);
-        $this->actingAs($c->abu)->post("/alat/{$c->hammer->id}/nak");
-        $this->actingAs($c->ali)->post("/alat/{$c->hammer->id}/pulang", ['location_id' => $c->stor->id])->assertSessionHasNoErrors();
+        $this->actingAs($c->abu)->post("/tools/{$c->hammer->id}/queue");
+        $this->actingAs($c->ali)->post("/tools/{$c->hammer->id}/return", ['location_id' => $c->stor->id])->assertSessionHasNoErrors();
         Mail::assertSent(AlertMail::class, fn ($m) => $m->hasTo('abu.a@contoh.test') && $m->d['subject'] === 'Hammer dah boleh diambil');
     }
 
@@ -192,12 +192,12 @@ class AlertTest extends TestCase
         $say(' Berhenti. ');
         $this->assertFalse($c->ali->fresh()->wa_on);
         // Admin tak boleh hidupkan semula bagi pihak dia.
-        $this->actingAs($c->admin)->put("/orang/{$c->ali->id}", ['name' => 'Ali', 'phone' => '0123456789', 'role' => 'staff', 'active' => 1, 'alerts' => 1, 'wa_on' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->put("/people/{$c->ali->id}", ['name' => 'Ali', 'phone' => '0123456789', 'role' => 'staff', 'active' => 1, 'alerts' => 1, 'wa_on' => 1])->assertSessionHasNoErrors();
         $this->assertFalse($c->ali->fresh()->wa_on);
         $say('MULA');
         $this->assertTrue($c->ali->fresh()->wa_on);
         $say('stop');
-        $this->actingAs($c->ali->fresh())->put('/akaun', ['name' => 'Ali', 'phone' => '0123456789', 'alerts' => 1, 'wa_on' => 1, 'mail_on' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($c->ali->fresh())->put('/account', ['name' => 'Ali', 'phone' => '0123456789', 'alerts' => 1, 'wa_on' => 1, 'mail_on' => 1])->assertSessionHasNoErrors();
         $this->assertTrue($c->ali->fresh()->wa_on && $c->ali->fresh()->mail_on);
     }
 
@@ -210,7 +210,7 @@ class AlertTest extends TestCase
         $this->assertTrue($c->ali->fresh()->mail_on);
         $this->post($u->stop)->assertOk()->assertSee('Dah dihentikan');
         $this->assertFalse($c->ali->fresh()->mail_on);
-        $this->get(preg_replace('#henti/\d+#', "henti/{$c->abu->id}", $u->stop))->assertForbidden();
+        $this->get(preg_replace('#stop/\d+#', "stop/{$c->abu->id}", $u->stop))->assertForbidden();
     }
 
     public function test_halaman_admin_dan_ujian(): void
@@ -220,12 +220,12 @@ class AlertTest extends TestCase
         $b = $this->company('B');
         $this->borrow($b, 0);
         $this->artisan('alat:ingatkan');
-        $this->actingAs($a->ali)->get('/peringatan')->assertForbidden();
-        $this->actingAs($a->admin)->get('/peringatan')->assertOk()->assertSee('Belum ada mesej');
-        $this->actingAs($b->admin)->get('/peringatan')->assertOk()->assertSee('Peringatan pulang');
-        $this->actingAs($a->admin)->post('/peringatan/ujian', ['channel' => 'wa'])->assertSessionHasErrors('alat');
+        $this->actingAs($a->ali)->get('/reminders')->assertForbidden();
+        $this->actingAs($a->admin)->get('/reminders')->assertOk()->assertSee('Belum ada mesej');
+        $this->actingAs($b->admin)->get('/reminders')->assertOk()->assertSee('Peringatan pulang');
+        $this->actingAs($a->admin)->post('/reminders/test', ['channel' => 'wa'])->assertSessionHasErrors('alat');
         $a->admin->update(['wa_on' => true]);
-        $this->actingAs($a->admin->fresh())->post('/peringatan/ujian', ['channel' => 'wa'])->assertSessionHas('ok');
+        $this->actingAs($a->admin->fresh())->post('/reminders/test', ['channel' => 'wa'])->assertSessionHas('ok');
         Http::assertSent(fn (Request $r) => $r['template']['name'] === 'alatpinjam_sedia');
     }
 

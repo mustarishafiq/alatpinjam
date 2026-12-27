@@ -1,12 +1,12 @@
 <x-layout title="{{ __('Book tools') }}" tab="calendar">
 <x-slot:actions>
     <div class="minggu">
-        @if ($from->gt(today()))<a class="bulat" href="{{ route('calendar', ['dari' => $from->copy()->subWeek()->max(today())->toDateString(), 'cari' => request('cari')]) }}" aria-label="{{ __('Previous week') }}"><x-ico n="kembali" /></a>@endif
-        <a class="bulat pusing" href="{{ route('calendar', ['dari' => $from->copy()->addWeek()->toDateString(), 'cari' => request('cari')]) }}" aria-label="{{ __('Next week') }}"><x-ico n="kembali" /></a>
+        @if ($from->gt(today()))<a class="bulat" href="{{ route('calendar', ['from' => $from->copy()->subWeek()->max(today())->toDateString(), 'search' => request('search')]) }}" aria-label="{{ __('Previous week') }}"><x-ico n="kembali" /></a>@endif
+        <a class="bulat pusing" href="{{ route('calendar', ['from' => $from->copy()->addWeek()->toDateString(), 'search' => request('search')]) }}" aria-label="{{ __('Next week') }}"><x-ico n="kembali" /></a>
     </div>
 </x-slot:actions>
 <section class="kad rapat">
-    <form class="cari garis"><x-ico n="cari" s="20" /><input name="cari" value="{{ request('cari') }}" aria-label="{{ __('Find a tool to book') }}" placeholder="{{ __('Find a tool to book') }}"><input type="hidden" name="dari" value="{{ $from->toDateString() }}"></form>
+    <form class="cari garis"><x-ico n="cari" s="20" /><input name="search" value="{{ request('search') }}" aria-label="{{ __('Find a tool to book') }}" placeholder="{{ __('Find a tool to book') }}"><input type="hidden" name="from" value="{{ $from->toDateString() }}"></form>
     @if ($week['rows'])<p class="petua">{{ __('Press a + space to book') }}</p><x-week :week="$week" :book="true" />{{ $week['items']->links('pager') }}
     @else<p class="tiada">{{ __('No tools found.') }}</p>@endif
 </section>

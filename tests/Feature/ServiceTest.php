@@ -18,7 +18,7 @@ class ServiceTest extends TestCase
 {
     private function add(object $c, array $d = [], ?Item $i = null)
     {
-        return $this->actingAs($c->admin)->post('/alat/'.($i ?? $c->hammer)->id.'/jadual', $d + ['name' => 'Tukar minyak', 'every' => 6, 'unit' => 'month', 'last_on' => $this->day(0)]);
+        return $this->actingAs($c->admin)->post('/tools/'.($i ?? $c->hammer)->id.'/plans', $d + ['name' => 'Tukar minyak', 'every' => 6, 'unit' => 'month', 'last_on' => $this->day(0)]);
     }
 
     private function plan(): ?ServicePlan
@@ -40,8 +40,8 @@ class ServiceTest extends TestCase
         $this->assertSame([350, null, 250], [$p->due_hours, $p->due_on, $c->hammer->fresh()->meter]);
         $this->assertSame([null, 'soon', 'due'], [$p->stage(339), $p->stage(340), $p->stage(350)]);
         $this->assertSame(['Servis 10 jam lagi', 'Perlu servis sekarang', 'Lewat 5 jam'], [$p->dueText(340), $p->dueText(350), $p->dueText(355)]);
-        $this->actingAs($c->admin)->get("/alat/{$c->hammer->id}")->assertOk()->assertSee('Setiap 100 jam')->assertSee('Meter 250 jam');
-        $this->actingAs($c->ali)->get("/alat/{$c->hammer->id}")->assertOk()->assertSee('Setiap 100 jam')->assertDontSee('Tambah jadual');
+        $this->actingAs($c->admin)->get("/tools/{$c->hammer->id}")->assertOk()->assertSee('Setiap 100 jam')->assertSee('Meter 250 jam');
+        $this->actingAs($c->ali)->get("/tools/{$c->hammer->id}")->assertOk()->assertSee('Setiap 100 jam')->assertDontSee('Tambah jadual');
     }
 
     public function test_guna_untuk_semua_unit_yang_sama(): void
@@ -59,7 +59,7 @@ class ServiceTest extends TestCase
         $c = $this->company();
         $this->add($c, ['every_hours' => 100, 'last_hours' => 0, 'last_on' => $this->day(-200)]);
         $p = $this->plan();
-        $url = "/alat/{$c->hammer->id}/servis";
+        $url = "/tools/{$c->hammer->id}/service";
         $go = fn ($d) => $this->actingAs($c->admin)->post($url, $d + ['done_on' => $this->day(0)]);
         $go([])->assertSessionHasErrors('alat');
         $go(['plans' => [$p->id]])->assertSessionHasErrors('alat');
@@ -73,11 +73,11 @@ class ServiceTest extends TestCase
         // Rekod lama tak mengundurkan jadual.
         $go(['plans' => [$p->id], 'hours' => 10, 'done_on' => $this->day(-30)])->assertSessionHasNoErrors();
         $this->assertSame([220, 120], [$p->fresh()->due_hours, $c->hammer->fresh()->meter]);
-        $this->actingAs($c->admin)->get('/servis')->assertOk()->assertSee('RM85.50');
-        $this->assertStringContainsString('Tukar suis', $this->actingAs($c->admin)->get('/servis/rekod.csv')->streamedContent());
-        $this->actingAs($c->ali)->get("/alat/{$c->hammer->id}")->assertSee('Tukar minyak, Tukar suis')->assertDontSee('85.50');
-        $this->actingAs($c->ali)->get('/aktiviti')->assertOk()->assertSee('servis Hammer');
-        $this->actingAs($c->admin)->delete("/servis/{$l->id}")->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->get('/service')->assertOk()->assertSee('RM85.50');
+        $this->assertStringContainsString('Tukar suis', $this->actingAs($c->admin)->get('/service/records.csv')->streamedContent());
+        $this->actingAs($c->ali)->get("/tools/{$c->hammer->id}")->assertSee('Tukar minyak, Tukar suis')->assertDontSee('85.50');
+        $this->actingAs($c->ali)->get('/activity')->assertOk()->assertSee('servis Hammer');
+        $this->actingAs($c->admin)->delete("/service/{$l->id}")->assertSessionHasNoErrors();
         Storage::disk('local')->assertMissing('photos/'.$l->photo);
     }
 
@@ -86,17 +86,17 @@ class ServiceTest extends TestCase
         $c = $this->company();
         $this->add($c, ['every' => 1, 'last_on' => $this->day(-60), 'block' => 1]);
         $h = $c->hammer;
-        $this->actingAs($c->ali)->post("/alat/{$h->id}/ambil", ['due' => $this->day(1)])->assertSessionHasErrors('alat');
-        $this->actingAs($c->ali)->get("/alat/{$h->id}")->assertSee('Perlu servis dulu');
-        $this->actingAs($c->ali)->get('/alat?status=ada')->assertDontSee('HMR-001');
-        $this->actingAs($c->ali)->get('/alat?status=servis')->assertSee('HMR-001');
-        $k = '/kaunter/'.$c->stor->kiosk_token;
+        $this->actingAs($c->ali)->post("/tools/{$h->id}/borrow", ['due' => $this->day(1)])->assertSessionHasErrors('alat');
+        $this->actingAs($c->ali)->get("/tools/{$h->id}")->assertSee('Perlu servis dulu');
+        $this->actingAs($c->ali)->get('/tools?status=available')->assertDontSee('HMR-001');
+        $this->actingAs($c->ali)->get('/tools?status=service')->assertSee('HMR-001');
+        $k = '/kiosk/'.$c->stor->kiosk_token;
         $this->get("$k?q=HMR-001")->assertSee('Alat ni perlu diservis dulu');
-        $this->post("$k/ambil", ['item' => $h->id, 'user' => $c->ali->id, 'days' => 1])->assertSessionHasErrors('alat');
+        $this->post("$k/borrow", ['item' => $h->id, 'user' => $c->ali->id, 'days' => 1])->assertSessionHasErrors('alat');
         Wait::create(['item_id' => $h->id, 'user_id' => $c->abu->id]);
-        $this->actingAs($c->admin)->post("/alat/{$h->id}/servis", ['plans' => [$this->plan()->id], 'done_on' => $this->day(0)])->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->post("/tools/{$h->id}/service", ['plans' => [$this->plan()->id], 'done_on' => $this->day(0)])->assertSessionHasNoErrors();
         $this->assertTrue(Notice::where('user_id', $c->abu->id)->where('text', 'Hammer dah boleh diambil')->exists());
-        $this->actingAs($c->ali)->post("/alat/{$h->id}/ambil", ['due' => $this->day(1)])->assertSessionHasNoErrors();
+        $this->actingAs($c->ali)->post("/tools/{$h->id}/borrow", ['due' => $this->day(1)])->assertSessionHasNoErrors();
     }
 
     public function test_meter_masa_pulang_boleh_menahan_alat(): void
@@ -104,17 +104,17 @@ class ServiceTest extends TestCase
         $c = $this->company();
         $this->add($c, ['every' => null, 'every_hours' => 100, 'last_hours' => 50, 'block' => 1]);
         $h = $c->hammer;
-        $this->actingAs($c->ali)->post("/alat/{$h->id}/ambil", ['due' => $this->day(1)]);
-        $this->actingAs($c->abu)->post("/alat/{$h->id}/nak");
-        $this->actingAs($c->ali)->post("/alat/{$h->id}/pulang", ['meter' => 40])->assertSessionHasErrors('alat');
+        $this->actingAs($c->ali)->post("/tools/{$h->id}/borrow", ['due' => $this->day(1)]);
+        $this->actingAs($c->abu)->post("/tools/{$h->id}/queue");
+        $this->actingAs($c->ali)->post("/tools/{$h->id}/return", ['meter' => 40])->assertSessionHasErrors('alat');
         $this->assertTrue($h->openLoan()->exists());
-        $this->post('/kaunter/'.$c->stor->kiosk_token.'/pulang', ['item' => $h->id, 'condition' => 'baik', 'meter' => 160])->assertSessionHasNoErrors();
+        $this->post('/kiosk/'.$c->stor->kiosk_token.'/return', ['item' => $h->id, 'condition' => 'baik', 'meter' => 160])->assertSessionHasNoErrors();
         $this->assertSame(['servis', 160], [$h->fresh()->state(), $h->fresh()->meter]);
         $this->assertSame(0, Item::free()->count());
         // Belum boleh diambil, jadi yang menunggu belum diberitahu dan masih dalam giliran.
         $this->assertSame(1, Wait::count());
         $this->assertFalse(Notice::where('user_id', $c->abu->id)->exists());
-        $this->actingAs($c->admin)->post("/alat/{$h->id}/meter", ['meter' => 60])->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->post("/tools/{$h->id}/meter", ['meter' => 60])->assertSessionHasNoErrors();
         $this->assertSame('ada', $h->fresh()->state());
     }
 
@@ -122,7 +122,7 @@ class ServiceTest extends TestCase
     {
         $c = $this->company();
         $c->hammer->update(['status' => 'repair']);
-        $this->actingAs($c->admin)->post("/alat/{$c->hammer->id}/servis", ['other' => 'Tukar pemegang', 'done_on' => $this->day(0), 'ready' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($c->admin)->post("/tools/{$c->hammer->id}/service", ['other' => 'Tukar pemegang', 'done_on' => $this->day(0), 'ready' => 1])->assertSessionHasNoErrors();
         $this->assertSame('ready', $c->hammer->fresh()->status);
         $this->assertSame(['fixed', 'serviced'], Activity::orderBy('type')->pluck('type')->all());
     }
@@ -160,18 +160,18 @@ class ServiceTest extends TestCase
         $b = $this->company('B');
         $this->add($b);
         $p = $this->plan();
-        $this->actingAs($a->admin)->put("/jadual/{$p->id}", [])->assertNotFound();
-        $this->actingAs($a->admin)->delete("/jadual/{$p->id}")->assertNotFound();
-        $this->actingAs($a->admin)->post("/alat/{$b->hammer->id}/servis", ['other' => 'x', 'done_on' => $this->day(0)])->assertNotFound();
-        $this->actingAs($a->admin)->get('/servis')->assertOk()->assertSee('Belum ada jadual servis');
+        $this->actingAs($a->admin)->put("/plans/{$p->id}", [])->assertNotFound();
+        $this->actingAs($a->admin)->delete("/plans/{$p->id}")->assertNotFound();
+        $this->actingAs($a->admin)->post("/tools/{$b->hammer->id}/service", ['other' => 'x', 'done_on' => $this->day(0)])->assertNotFound();
+        $this->actingAs($a->admin)->get('/service')->assertOk()->assertSee('Belum ada jadual servis');
         // Jadual syarikat lain tak boleh diselit.
-        $this->actingAs($a->admin)->post("/alat/{$a->hammer->id}/servis", ['plans' => [$p->id], 'done_on' => $this->day(0)])->assertSessionHasErrors('alat');
-        foreach (['get' => '/servis', 'post' => "/alat/{$b->hammer->id}/jadual", 'delete' => "/jadual/{$p->id}"] as $m => $u) {
+        $this->actingAs($a->admin)->post("/tools/{$a->hammer->id}/service", ['plans' => [$p->id], 'done_on' => $this->day(0)])->assertSessionHasErrors('alat');
+        foreach (['get' => '/service', 'post' => "/tools/{$b->hammer->id}/plans", 'delete' => "/plans/{$p->id}"] as $m => $u) {
             $this->actingAs($b->ali)->$m($u)->assertForbidden();
         }
-        $this->actingAs($b->admin)->put("/jadual/{$p->id}", ['name' => 'Servis penuh', 'every' => 1, 'unit' => 'year', 'last_on' => $this->day(0)])->assertSessionHasNoErrors();
+        $this->actingAs($b->admin)->put("/plans/{$p->id}", ['name' => 'Servis penuh', 'every' => 1, 'unit' => 'year', 'last_on' => $this->day(0)])->assertSessionHasNoErrors();
         $this->assertSame(today()->addYear()->toDateString(), $this->plan()->due_on->toDateString());
-        $this->actingAs($b->admin)->delete("/jadual/{$p->id}");
+        $this->actingAs($b->admin)->delete("/plans/{$p->id}");
         $this->assertNull($this->plan());
     }
 }

@@ -21,23 +21,23 @@ use Illuminate\Validation\Rule;
 
 class ItemController extends Controller
 {
-    public const STATES = ['' => 'All', 'ada' => 'Available', 'dipinjam' => 'On loan', 'lewat' => 'Late', 'dibaiki' => 'In repair', 'servis' => 'Needs service', 'hilang' => 'Lost'];
+    public const STATES = ['' => 'All', 'available' => 'Available', 'on-loan' => 'On loan', 'late' => 'Late', 'repair' => 'In repair', 'service' => 'Needs service', 'lost' => 'Lost'];
 
     public function index(Request $r)
     {
         $state = $r->query('status', '');
-        $q = Item::with(['openLoan.user', 'location'])->search($r->query('cari'))->orderBy('name')->orderBy('code');
+        $q = Item::with(['openLoan.user', 'location'])->search($r->query('search'))->orderBy('name')->orderBy('code');
         match ($state) {
-            'ada' => $q->free(),
-            'dipinjam' => $q->whereHas('openLoan'),
-            'lewat' => $q->whereHas('openLoan', fn ($q) => $q->late()),
-            'dibaiki' => $q->where('status', 'repair'),
-            'hilang' => $q->inUse()->whereNotNull('lost_at'),
-            'servis' => $q->inUse()->whereHas('plans', fn ($q) => $q->where(fn ($q) => $q->whereDate('service_plans.due_on', '<=', today())->orWhereColumn('service_plans.due_hours', '<=', 'items.meter'))),
-            'simpan' => $q->where('status', 'retired'),
+            'available' => $q->free(),
+            'on-loan' => $q->whereHas('openLoan'),
+            'late' => $q->whereHas('openLoan', fn ($q) => $q->late()),
+            'repair' => $q->where('status', 'repair'),
+            'lost' => $q->inUse()->whereNotNull('lost_at'),
+            'service' => $q->inUse()->whereHas('plans', fn ($q) => $q->where(fn ($q) => $q->whereDate('service_plans.due_on', '<=', today())->orWhereColumn('service_plans.due_hours', '<=', 'items.meter'))),
+            'retired' => $q->where('status', 'retired'),
             default => $q->inUse(),
         };
-        $place = $r->query('tempat') ? Location::find((int) $r->query('tempat')) : null;
+        $place = $r->query('place') ? Location::find((int) $r->query('place')) : null;
         if ($place) {
             $q->where('location_id', $place->id);
         }
@@ -84,7 +84,7 @@ class ItemController extends Controller
         });
 
         return $n > 1
-            ? redirect()->route('items', ['cari' => $d['name']])->with('ok', __(':n :d added.', ['n' => $n, 'd' => $d['name']]))
+            ? redirect()->route('items', ['search' => $d['name']])->with('ok', __(':n :d added.', ['n' => $n, 'd' => $d['name']]))
             : redirect()->route('items.show', $item)->with('ok', __(':item added.', ['item' => $item->name]));
     }
 

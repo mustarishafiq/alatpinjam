@@ -44,7 +44,7 @@ class HomeController extends Controller
     public function calendar(Request $r, Board $board)
     {
         try {
-            $from = Carbon::createFromFormat('!Y-m-d', (string) $r->query('dari'));
+            $from = Carbon::createFromFormat('!Y-m-d', (string) $r->query('from'));
         } catch (\Throwable) {
             $from = today();
         }
@@ -53,7 +53,7 @@ class HomeController extends Controller
         }
 
         return view('calendar', [
-            'from' => $from, 'week' => $board->week($from, null, $r->query('cari')), 'places' => Location::orderBy('name')->get(),
+            'from' => $from, 'week' => $board->week($from, null, $r->query('search')), 'places' => Location::orderBy('name')->get(),
             'people' => $r->user()->isAdmin() ? User::ours()->where('active', true)->orderBy('name')->get() : collect(),
         ]);
     }
@@ -94,7 +94,7 @@ class HomeController extends Controller
     public function month(Request $r)
     {
         $month = today()->startOfMonth();
-        if (preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $q = is_string($r->query('bulan')) ? $r->query('bulan') : '')) {
+        if (preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $q = is_string($r->query('month')) ? $r->query('month') : '')) {
             $month = Carbon::createFromFormat('!Y-m', $q)->min($month);
         }
         $m = new Monthly($month);

@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['tenant' => SetTenant::class]);
         $middleware->web(append: [SetLocale::class, SecureHeaders::class]);
-        $middleware->validateCsrfTokens(except: ['e-mel/henti/*']);
+        $middleware->validateCsrfTokens(except: ['email/stop/*']);
         // Syarikat mesti ditetapkan sebelum rekod dalam URL dicari.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetTenant::class);
         $middleware->prependToPriorityList(before: SetTenant::class, prepend: SetLocale::class);

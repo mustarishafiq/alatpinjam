@@ -9,6 +9,6 @@
 </div>
 @endif
 @if ($logs->isNotEmpty())
-<section class="kad"><h2>{{ __('Service records') }}</h2><div class="senarai">@foreach ($logs as $l)<a class="baris" href="{{ route('items.show', $l->item_id) }}#kad-servis"><x-pic :i="$l->item" s="46" /><div class="isi"><strong>{{ $l->item->name }} <small>{{ $l->item->code }}</small></strong><span>{{ $l->work }}</span><span>{{ tarikh($l->done_on) }}{{ $l->vendor ? ", {$l->vendor}" : '' }}</span></div>@if ($l->cost !== null)<span class="kos">RM{{ number_format($l->cost, 2) }}</span>@endif</a>@endforeach</div>{{ $logs->links('pager') }}</section>
+<section class="kad"><h2>{{ __('Service records') }}</h2><div class="senarai">@foreach ($logs as $l)<a class="baris" href="{{ route('items.show', $l->item_id) }}#service-card"><x-pic :i="$l->item" s="46" /><div class="isi"><strong>{{ $l->item->name }} <small>{{ $l->item->code }}</small></strong><span>{{ $l->work }}</span><span>{{ tarikh($l->done_on) }}{{ $l->vendor ? ", {$l->vendor}" : '' }}</span></div>@if ($l->cost !== null)<span class="kos">RM{{ number_format($l->cost, 2) }}</span>@endif</a>@endforeach</div>{{ $logs->links('pager') }}</section>
 @endif
 </x-layout>

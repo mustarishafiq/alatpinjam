@@ -4,9 +4,9 @@
 <x-layout title="{{ __('Monthly report') }}" tab="reports" :back="route('reports')">
 <x-slot:actions><button type="button" class="btn utama" onclick="print()"><x-ico n="cetak" s="20" />{{ __('Print') }}</button></x-slot:actions>
 <div class="bulanan">
-<div class="bulan"><a class="btn putih" href="{{ route('reports.month', ['bulan' => $prev->format('Y-m')]) }}" aria-label="{{ $prev->translatedFormat('F Y') }}">{{ $prev->translatedFormat('M') }}</a>
+<div class="bulan"><a class="btn putih" href="{{ route('reports.month', ['month' => $prev->format('Y-m')]) }}" aria-label="{{ $prev->translatedFormat('F Y') }}">{{ $prev->translatedFormat('M') }}</a>
     <div><strong>{{ $month->translatedFormat('F Y') }}</strong><span>{{ auth()->user()->team->name }}{{ $month->isSameMonth(today()) ? __(', up to :date', ['date' => tarikh(today())]) : '' }}</span></div>
-    <a @class(['btn putih', 'mati' => $next->isFuture()]) href="{{ route('reports.month', ['bulan' => $next->format('Y-m')]) }}" aria-label="{{ $next->translatedFormat('F Y') }}">{{ $next->translatedFormat('M') }}</a></div>
+    <a @class(['btn putih', 'mati' => $next->isFuture()]) href="{{ route('reports.month', ['month' => $next->format('Y-m')]) }}" aria-label="{{ $next->translatedFormat('F Y') }}">{{ $next->translatedFormat('M') }}</a></div>
 <section class="kad ringkas">
     <div><span>{{ __('Loans') }}</span><strong>{{ $now['loans'] }}</strong><small>{{ $prev->translatedFormat('F') }}: {{ $last['loans'] }}</small></div>
     <div><span>{{ __('Returned on time') }}</span><strong>{{ $now['ontime'] === null ? __('None') : $now['ontime'].'%' }}</strong><small>{{ $now['due'] ? __(':x of :now', ['x' => ($now['due'] - $now['late']), 'now' => $now['due']]) : __('Nothing was due yet') }}</small></div>

@@ -74,37 +74,37 @@ class LanguageTest extends TestCase
 
     public function test_asal_english_dan_boleh_tukar(): void
     {
-        $this->get('/masuk')->assertSee('lang="en"', false)->assertSee('Who has the tools today?')->assertSee('Bahasa Melayu');
-        $this->from('/masuk')->post('/bahasa/ms')->assertRedirect('/masuk')->assertCookie(SetLocale::COOKIE, 'ms');
-        $this->post('/bahasa/xx')->assertNotFound();
-        $this->withCookie(SetLocale::COOKIE, 'ms')->get('/masuk')->assertSee('lang="ms"', false)->assertSee('Siapa pegang alat hari ni?');
+        $this->get('/login')->assertSee('lang="en"', false)->assertSee('Who has the tools today?')->assertSee('Bahasa Melayu');
+        $this->from('/login')->post('/language/ms')->assertRedirect('/login')->assertCookie(SetLocale::COOKIE, 'ms');
+        $this->post('/language/xx')->assertNotFound();
+        $this->withCookie(SetLocale::COOKIE, 'ms')->get('/login')->assertSee('lang="ms"', false)->assertSee('Siapa pegang alat hari ni?');
         $this->withCookie(SetLocale::COOKIE, 'ms')->get('/tak-wujud')->assertNotFound()->assertSee('Tak jumpa');
 
         // Pilihan sebelum log masuk ikut ke dalam akaun, tapi tak menukar akaun yang dah ada pilihan.
         $c = $this->company();
-        $enter = fn ($u) => $this->withCookie(SetLocale::COOKIE, 'ms')->post('/masuk', ['email' => $u->email, 'password' => 'rahsia123'])->assertRedirect('/');
+        $enter = fn ($u) => $this->withCookie(SetLocale::COOKIE, 'ms')->post('/login', ['email' => $u->email, 'password' => 'rahsia123'])->assertRedirect('/');
         $enter($c->ali);
         $this->assertSame('ms', $c->ali->fresh()->locale);
-        $this->post('/keluar');
+        $this->post('/logout');
         $c->abu->update(['locale' => 'en']);
         $enter($c->abu);
         $this->get('/')->assertSee('lang="en"', false);
-        $this->post('/keluar');
-        $this->post('/bahasa/ms');
+        $this->post('/logout');
+        $this->post('/language/ms');
         $enter($c->abu);
         $this->assertSame('ms', $c->abu->fresh()->locale);
-        $this->post('/bahasa/en');
+        $this->post('/language/en');
         $this->assertSame('en', $c->abu->fresh()->locale);
-        $this->post('/bahasa/ms');
+        $this->post('/language/ms');
         $this->assertSame('ms', $c->abu->fresh()->locale);
-        $this->get('/akaun')->assertSee('lang="ms"', false)->assertSee('Keluar');
+        $this->get('/account')->assertSee('lang="ms"', false)->assertSee('Keluar');
     }
 
     public function test_orang_baru_ikut_bahasa_yang_menjemput(): void
     {
         $c = $this->company();
         $c->admin->update(['locale' => 'ms']);
-        $this->actingAs($c->admin)->post('/orang', ['name' => 'Baru', 'phone' => '']);
+        $this->actingAs($c->admin)->post('/people', ['name' => 'Baru', 'phone' => '']);
         $u = User::where('name', 'Baru')->first();
         $this->assertSame('ms', $u->locale);
         $path = parse_url($u->newInvite(), PHP_URL_PATH);
@@ -150,7 +150,7 @@ class LanguageTest extends TestCase
         $c = $this->company();
         foreach (['en' => 'Tool name', 'ms' => 'Nama alat'] as $lang => $first) {
             $c->admin->update(['locale' => $lang]);
-            $file = $this->actingAs($c->admin->fresh())->get('/alat/import/templat.xlsx')->assertOk()->baseResponse->getFile()->getPathname();
+            $file = $this->actingAs($c->admin->fresh())->get('/tools/import/template.xlsx')->assertOk()->baseResponse->getFile()->getPathname();
             $r = new Reader;
             $r->open($file);
             foreach ($r->getSheetIterator() as $sheet) {
@@ -191,7 +191,7 @@ class LanguageTest extends TestCase
         $this->in(Team::find($u->team_id));
         $foreign = array_flip($foreign);
         $key = str_pad((string) $u->id, 40, 'q');
-        $todo = ['/', '/kaunter/'.$key];
+        $todo = ['/', '/kiosk/'.$key];
         Location::first()->update(['kiosk_token' => $key]);
         $seen = $bad = [];
         while ($todo && count($seen) < 90) {
@@ -202,7 +202,7 @@ class LanguageTest extends TestCase
             }
             $seen[$url] = true;
             $n[$shape] = ($n[$shape] ?? 0) + 1;
-            $r = str_starts_with($url, '/kaunter') ? $this->withCookie(SetLocale::COOKIE, $lang)->get($url) : $this->actingAs($u->fresh())->get($url);
+            $r = str_starts_with($url, '/kiosk') ? $this->withCookie(SetLocale::COOKIE, $lang)->get($url) : $this->actingAs($u->fresh())->get($url);
             if (! $r->isOk() || ! str_contains((string) $r->headers->get('Content-Type'), 'html')) {
                 $this->assertLessThan(500, $r->getStatusCode(), $url);
 

@@ -7,7 +7,7 @@
         @if ($p['loan']->user->phone && $p['loan']->user_id !== auth()->id())<a class="btn lembut" href="tel:{{ preg_replace('/[^0-9+]/', '', $p['loan']->user->phone) }}"><x-ico n="tel" s="20" />{{ __('Phone') }}</a>@else<a class="btn lembut" href="{{ route('items.show', $p['id']) }}">{{ __('Details') }}</a>@endif
         @if ($p['loan']->isLate() && $p['loan']->user_id !== auth()->id())<form method="post" action="{{ route('remind', $p['id']) }}">@csrf<button class="btn utama"><x-ico n="loceng" s="20" />{{ __('Remind') }}</button></form>
         @elseif ($p['at'])<a class="btn utama" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ $p['at'][0] }},{{ $p['at'][1] }}"><x-ico n="arah" s="20" />{{ __('Directions') }}</a>
-        @else<a class="btn utama" href="{{ route('items.show', $p['id']) }}#lokasi"><x-ico n="peta" s="20" />{{ __('Set location') }}</a>@endif
+        @else<a class="btn utama" href="{{ route('items.show', $p['id']) }}#location"><x-ico n="peta" s="20" />{{ __('Set location') }}</a>@endif
     </div>
 </article>
 @empty

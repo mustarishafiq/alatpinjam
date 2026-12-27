@@ -15,7 +15,7 @@
 @endif
 @if ($q === '' && ($aku = auth()->user()->openLoans()->with(['item', 'location'])->orderBy('due_on')->limit(5)->get())->isNotEmpty())
 <section class="kad"><h2>{{ __('Return without scanning') }}</h2>
-@foreach ($aku as $l)<div class="baris"><a href="{{ route('items.show', $l->item) }}" aria-label="{{ $l->item->name }}"><x-pic :i="$l->item" s="56" /></a><div class="isi"><strong>{{ $l->item->name }} <small>{{ $l->item->code }}</small></strong><b class="{{ $l->isLate() ? 'merah' : 'hijau' }}">{{ $l->dueText() }}</b></div><a class="btn utama" href="{{ route('items.show', $l->item) }}#pulang">{{ __('Return') }}</a></div>@endforeach
+@foreach ($aku as $l)<div class="baris"><a href="{{ route('items.show', $l->item) }}" aria-label="{{ $l->item->name }}"><x-pic :i="$l->item" s="56" /></a><div class="isi"><strong>{{ $l->item->name }} <small>{{ $l->item->code }}</small></strong><b class="{{ $l->isLate() ? 'merah' : 'hijau' }}">{{ $l->dueText() }}</b></div><a class="btn utama" href="{{ route('items.show', $l->item) }}#return">{{ __('Return') }}</a></div>@endforeach
 </section>
 @endif
 </div>

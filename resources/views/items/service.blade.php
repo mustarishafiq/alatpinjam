@@ -1,6 +1,6 @@
 @php($adm = $me->isAdmin())
 @if ($adm || $item->plans->isNotEmpty() || $logs->isNotEmpty())
-<section class="kad rekod" id="kad-servis"><h2>{{ __('Service') }}</h2>
+<section class="kad rekod" id="service-card"><h2>{{ __('Service') }}</h2>
 @if ($item->meter !== null)<div class="baris"><div class="isi"><strong>{{ __('Meter :n hours', ['n' => number_format($item->meter)]) }}</strong><span>{{ __('Updated when the tool is returned') }}</span></div>@if ($adm)<button type="button" class="btn halus kecil-btn" data-open="meter">{{ __('Edit') }}</button>@endif</div>@endif
 @forelse ($item->plans as $p)
 <div class="baris"><div class="isi"><strong>{{ $p->name }}</strong><b class="{{ ['due' => 'merah', 'soon' => 'amber'][$p->stage($item->meter)] ?? 'hijau' }}">{{ $p->dueText($item->meter) }}</b><span>{{ $p->everyText() }}{{ $p->block ? __(', blocks loans when overdue') : '' }}</span></div>@if ($adm)<button type="button" class="btn halus kecil-btn" data-open="jadual-{{ $p->id }}" aria-label="{{ __('Edit schedule :p', ['p' => $p->name]) }}">{{ __('Edit') }}</button>@endif</div>

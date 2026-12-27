@@ -5,7 +5,7 @@
 <div class="set-grid">
 @foreach ($kits as $k)@php($n = $k->items->count())@php($ok = $k->ready())
 <section class="kad set-kad"><a href="{{ route('kits.show', $k) }}"><span class="tindan">@foreach ($k->items->take($n > 4 ? 3 : 4) as $i)<x-pic :i="$i" s="64" />@endforeach @if ($n > 4)<b>+{{ $n - 3 }}</b>@endif</span><span><h2>{{ $k->name }}</h2><b class="{{ $ok === $n && $n ? 'hijau' : 'amber' }}">{{ $k->readyText() }}</b></span></a>
-<a class="btn {{ $ok ? 'lembut' : 'halus' }}" href="{{ route('kits.show', $k) }}{{ $ok ? '#ambil' : '' }}" aria-label="{{ $ok ? __('Borrow') : __('View') }} {{ $k->name }}">{{ $ok ? __('Borrow') : __('View') }}</a></section>
+<a class="btn {{ $ok ? 'lembut' : 'halus' }}" href="{{ route('kits.show', $k) }}{{ $ok ? '#borrow' : '' }}" aria-label="{{ $ok ? __('Borrow') : __('View') }} {{ $k->name }}">{{ $ok ? __('Borrow') : __('View') }}</a></section>
 @endforeach
 </div>
 </x-layout>

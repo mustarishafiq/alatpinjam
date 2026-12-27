@@ -3,15 +3,15 @@
 @php($me = auth()->user())
 <section class="kepala-app">
     <div class="sapa"><div><span>{{ $me->team->name }}</span><strong>{{ __('Hi :me', ['me' => $me->name]) }}</strong></div></div>
-    <form action="{{ route('items') }}" class="cari" role="search"><x-ico n="cari" s="21" /><input name="cari" aria-label="{{ __('Search tools or people') }}" placeholder="{{ __('Search tools or people') }}"></form>
+    <form action="{{ route('items') }}" class="cari" role="search"><x-ico n="cari" s="21" /><input name="search" aria-label="{{ __('Search tools or people') }}" placeholder="{{ __('Search tools or people') }}"></form>
 </section>
 <nav class="ikon-grid" aria-label="{{ __('Shortcuts') }}">
-    <a href="{{ route('items', ['status' => 'ada']) }}"><i class="hijau"><x-ico n="ambil" s="27" /></i>{{ __('Borrow') }}</a>
+    <a href="{{ route('items', ['status' => 'available']) }}"><i class="hijau"><x-ico n="ambil" s="27" /></i>{{ __('Borrow') }}</a>
     <a href="{{ route('people.show', $me) }}"><i class="biru"><x-ico n="pulang" s="27" /></i>{{ __('Return') }}</a>
     <a href="{{ route('calendar') }}"><i class="ungu"><x-ico n="kal" s="27" /></i>{{ __('Book') }}</a>
     <a href="{{ route('map') }}"><i class="jingga"><x-ico n="peta" s="27" /></i>{{ __('Map') }}</a>
     <a href="{{ route('people') }}"><i class="firus"><x-ico n="orang" s="27" /></i>{{ __('People') }}</a>
-    <a href="{{ route('items', ['status' => 'dibaiki']) }}"><i class="merah"><x-ico n="rosak" s="27" /></i>{{ __('Broken') }}</a>
+    <a href="{{ route('items', ['status' => 'repair']) }}"><i class="merah"><x-ico n="rosak" s="27" /></i>{{ __('Broken') }}</a>
     @can('admin')<a href="{{ route('reports') }}"><i class="kuning"><x-ico n="lapor" s="27" /></i>{{ __('Reports') }}</a>@else<a href="{{ route('notices') }}"><i class="kuning"><x-ico n="loceng" s="27" /></i>{{ __('Notices') }}</a>@endcan
     <a href="{{ route('items') }}"><i class="kelabu"><x-ico n="semua" s="27" /></i>{{ __('Tools') }}</a>
 </nav>
@@ -31,7 +31,7 @@
     @if ($mine->isNotEmpty())
     <section class="kad papan-aku"><h2>{{ __('With you') }}</h2>
         @foreach ($mine as $l)
-        <div class="baris"><a href="{{ route('items.show', $l->item) }}" aria-label="{{ $l->item->name }}"><x-pic :i="$l->item" s="60" /></a><div class="isi"><strong>{{ $l->item->name }}</strong><b class="{{ $l->isLate() ? 'merah' : 'amber' }}">{{ $l->dueText() }}</b></div><a class="btn utama" href="{{ route('items.show', $l->item) }}#pulang">{{ __('Return') }}</a></div>
+        <div class="baris"><a href="{{ route('items.show', $l->item) }}" aria-label="{{ $l->item->name }}"><x-pic :i="$l->item" s="60" /></a><div class="isi"><strong>{{ $l->item->name }}</strong><b class="{{ $l->isLate() ? 'merah' : 'amber' }}">{{ $l->dueText() }}</b></div><a class="btn utama" href="{{ route('items.show', $l->item) }}#return">{{ __('Return') }}</a></div>
         @endforeach
     </section>
     @endif
@@ -50,12 +50,12 @@
     @endif
     @if ($free->isNotEmpty())
     <section class="papan-ada"><h2>{{ __('Ready to borrow') }}</h2>
-        <div class="geser">@foreach ($free as $i)<div class="produk"><a href="{{ route('items.show', $i) }}"><x-pic :i="$i" s="84" /><strong>{{ $i->name }}</strong><span>{{ $i->shelf ?: $i->location?->name ?: $i->code }}</span></a><a class="btn lembut" href="{{ route('items.show', $i) }}#ambil" aria-label="{{ __('Borrow :i', ['i' => $i->name]) }}">{{ __('Borrow') }}</a></div>@endforeach</div>
+        <div class="geser">@foreach ($free as $i)<div class="produk"><a href="{{ route('items.show', $i) }}"><x-pic :i="$i" s="84" /><strong>{{ $i->name }}</strong><span>{{ $i->shelf ?: $i->location?->name ?: $i->code }}</span></a><a class="btn lembut" href="{{ route('items.show', $i) }}#borrow" aria-label="{{ __('Borrow :i', ['i' => $i->name]) }}">{{ __('Borrow') }}</a></div>@endforeach</div>
     </section>
     @endif
     @if ($places->isNotEmpty())
     <section class="papan-tempat"><h2>{{ __('By place') }}</h2>
-        <div class="tempat-grid">@foreach ($places as $p)<a href="{{ route('items', ['tempat' => $p->id]) }}">@if ($p->photo)<img src="{{ gambar($p->photo) }}" alt="" loading="lazy">@else<i class="k-{{ $p->kind }}"><x-ico :n="['stor' => 'kotak', 'site' => 'peta', 'bengkel' => 'rosak'][$p->kind]" s="30" /></i>@endif<span><strong>{{ $p->name }}</strong><small>{{ trans_choice(':n tool|:n tools', $p->items_count, ['n' => $p->items_count]) }}</small></span></a>@endforeach</div>
+        <div class="tempat-grid">@foreach ($places as $p)<a href="{{ route('items', ['place' => $p->id]) }}">@if ($p->photo)<img src="{{ gambar($p->photo) }}" alt="" loading="lazy">@else<i class="k-{{ $p->kind }}"><x-ico :n="['stor' => 'kotak', 'site' => 'peta', 'bengkel' => 'rosak'][$p->kind]" s="30" /></i>@endif<span><strong>{{ $p->name }}</strong><small>{{ trans_choice(':n tool|:n tools', $p->items_count, ['n' => $p->items_count]) }}</small></span></a>@endforeach</div>
     </section>
     @endif
     <section class="kad papan-akt"><div class="tajuk-kad"><h2>{{ __('Activity') }}</h2><a href="{{ route('feed') }}">{{ __('See all') }}</a></div>
