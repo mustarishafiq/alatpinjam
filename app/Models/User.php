@@ -16,13 +16,13 @@ class User extends Authenticatable
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['active' => true, 'role' => 'staff'];
+    protected $attributes = ['active' => true, 'role' => 'staff', 'wa_on' => false, 'mail_on' => true];
 
     protected $hidden = ['password', 'pin', 'remember_token', 'invite_hash'];
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'pin' => 'hashed', 'active' => 'boolean', 'invite_expires_at' => 'datetime'];
+        return ['password' => 'hashed', 'pin' => 'hashed', 'active' => 'boolean', 'wa_on' => 'boolean', 'mail_on' => 'boolean', 'wa_stopped_at' => 'datetime', 'invite_expires_at' => 'datetime'];
     }
 
     /** Model ini tiada skop automatik kerana log masuk berlaku sebelum syarikat diketahui. */

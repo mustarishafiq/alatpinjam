@@ -14,6 +14,18 @@ return [
     |
     */
 
+    // WhatsApp Cloud API rasmi Meta. Satu nombor untuk semua syarikat dalam app.
+    'whatsapp' => [
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_id' => env('WHATSAPP_PHONE_ID'),
+        'account_id' => env('WHATSAPP_ACCOUNT_ID'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        'version' => env('WHATSAPP_VERSION', 'v26.0'),
+        'prefix' => env('WHATSAPP_TEMPLATE_PREFIX', 'alatpinjam_'),
+        'lang' => env('WHATSAPP_LANG', 'ms'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

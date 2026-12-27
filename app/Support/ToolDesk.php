@@ -175,13 +175,16 @@ class ToolDesk
     private function tellNext(Item $item): void
     {
         $url = route('items.show', $item, false);
-        foreach (Wait::where('item_id', $item->id)->get() as $w) {
+        foreach (Wait::with('user')->where('item_id', $item->id)->get() as $w) {
             Notice::tell($w->user_id, "{$item->name} dah boleh diambil", $url);
+            Alerts::ready($w->user, $item);
             $w->delete();
         }
         $b = $this->clash($item, today(), today()->addDay())->first();
         if ($b) {
-            Notice::tell($b->user_id, "{$item->name} yang kau tempah dah sedia", $url, "sedia-{$b->id}");
+            if (Notice::tell($b->user_id, "{$item->name} yang kau tempah dah sedia", $url, "sedia-{$b->id}")) {
+                Alerts::ready($b->user, $item, "sedia-{$b->id}");
+            }
         }
     }
 

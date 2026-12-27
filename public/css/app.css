@@ -206,6 +206,11 @@ dl>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-
 .tempat-baru{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tempat-baru span{background:var(--gl);color:var(--gd);font-weight:600;font-size:15px;border-radius:9px;padding:6px 12px;overflow-wrap:anywhere}
 .lekat{position:sticky;bottom:calc(94px + env(safe-area-inset-bottom));z-index:4;background:#fff;box-shadow:0 4px 22px rgba(20,40,30,.16)}.lekat .dua>:first-child{flex-grow:2}.lekat .btn{padding-inline:6px}@media(max-width:359px){.lekat .dua{flex-direction:column}.lekat .dua>*{flex:none}.lekat .btn.halus{min-height:44px}}
 @media(min-width:1025px){.lekat{bottom:16px}}
+/* peringatan */
+.isi span.merah{color:var(--r)}
+.peringatan{display:flex;flex-direction:column;gap:8px}.peringatan legend{margin-bottom:8px}.suis small{font-weight:400;color:var(--m);overflow-wrap:anywhere}
+.saluran{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.saluran .baris{padding:0 0 12px}.saluran .angka{grid-template-columns:repeat(3,1fr);margin:4px 0 14px}.saluran .angka strong{font-size:24px}.saluran form .btn{width:100%}
+.s-sent,.s-delivered,.s-read{background:var(--gl);color:var(--gd)}.s-failed{background:var(--rl);color:var(--r)}.s-queued,.s-sending{background:var(--al);color:var(--a)}
 /* masuk dan daftar */
 .pintu{min-height:100dvh;background:#fff;display:flex;flex-direction:column}
 .pintu-gambar{position:relative;height:clamp(200px,36dvh,420px);flex:none}.pintu-gambar picture,.pintu-gambar picture img{display:block;width:100%;height:100%}.pintu-gambar picture img{object-fit:cover;object-position:50% 22%}

@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['tenant' => SetTenant::class]);
         $middleware->web(append: [SecureHeaders::class]);
+        $middleware->validateCsrfTokens(except: ['e-mel/henti/*']);
         // Syarikat mesti ditetapkan sebelum rekod dalam URL dicari.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetTenant::class);
         $middleware->redirectGuestsTo(fn () => route('login'));

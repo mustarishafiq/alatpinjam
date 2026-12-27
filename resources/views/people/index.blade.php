@@ -11,6 +11,7 @@
     <label class="medan">Nama<input name="name" required maxlength="80" value="{{ old('name') }}"></label>
     <label class="medan">Telefon <small>(untuk WhatsApp)</small><input name="phone" type="tel" maxlength="20" value="{{ old('phone') }}"></label>
     <label class="medan">PIN kaunter <small>(tak wajib, 4 hingga 6 angka)</small><input name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
+    <label class="suis"><input type="checkbox" name="wa_on" value="1"><span>Peringatan WhatsApp<small>Tanda hanya kalau dia dah setuju.</small></span></label>
     <x-photo-input label="Tambah gambar muka" /><button class="btn utama besar">Tambah</button></form></x-panel>
 @endcan
 </x-layout>

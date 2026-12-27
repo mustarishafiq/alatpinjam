@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\Notice;
 use App\Models\User;
 use App\Models\Wait;
+use App\Support\Alerts;
 use App\Support\Photos;
 use App\Support\ToolDesk;
 use Illuminate\Http\Request;
@@ -89,7 +90,10 @@ class DeskController extends Controller
         }
         $new = Notice::tell($loan->user_id, "{$r->user()->name} minta kau pulangkan {$item->name}", route('items.show', $item, false), "minta-{$loan->id}-".today()->toDateString());
 
-        return back()->with('ok', $new ? "Notis dah dihantar kepada {$loan->user->name}." : "{$loan->user->name} dah diingatkan hari ni.");
+        $via = $new ? Alerts::ask($loan->user, $r->user(), $loan, $item) : [];
+        $also = implode(' dan ', array_map(fn ($c) => ['wa' => 'WhatsApp', 'mail' => 'e-mel'][$c], $via));
+
+        return back()->with('ok', $new ? "Notis dah dihantar kepada {$loan->user->name}".($also ? ", dan dihantar juga melalui $also." : '.') : "{$loan->user->name} dah diingatkan hari ni.");
     }
 
     public function book(Request $r, Item $item)

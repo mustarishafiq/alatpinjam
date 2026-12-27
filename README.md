@@ -44,6 +44,22 @@ Alat > Import dari Excel. Terima `.xlsx` dan `.csv` sehingga 5 MB, 5,000 baris d
 
 Di server, pastikan `upload_max_filesize` dalam PHP sekurang-kurangnya `5M` (gambar perlukan `15M`), dan `zip` serta `xmlreader` dihidupkan.
 
+## Peringatan e-mel dan WhatsApp
+
+Peringatan dihantar jam 8 pagi: sehari sebelum pulang, pada hari pulang, selepas 1, 3 dan 7 hari lewat, kemudian setiap minggu. Tekan **Ingatkan** untuk hantar terus. Status setiap mesej ada dalam Akaun > Peringatan. Cron di atas mesti berjalan. Rekod mesej dipadam selepas 90 hari.
+
+**E-mel:** isi `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` dan `MAIL_FROM_ADDRESS`. Selagi `MAIL_MAILER=log`, tiada e-mel dihantar.
+
+**WhatsApp rasmi Meta:** satu nombor dipakai untuk semua syarikat dalam app.
+
+1. Di developers.facebook.com, buat app jenis Business dan tambah WhatsApp. Daftar nombor dan cara bayaran.
+2. Di Business Settings, buat System User, beri akses kepada app dan akaun WhatsApp, kemudian jana token dengan kebenaran `whatsapp_business_messaging` dan `whatsapp_business_management`.
+3. Isi `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_ACCOUNT_ID` (WABA ID), `WHATSAPP_APP_SECRET`, dan `WHATSAPP_VERIFY_TOKEN` (apa-apa perkataan rawak pilihan sendiri). Lepas tu `php artisan optimize`.
+4. `php artisan alat:wa-templat` hantar 4 templat untuk kelulusan Meta. Tambah `--semak` untuk lihat statusnya. Peringatan hanya boleh keluar selepas templat berstatus APPROVED.
+5. Webhook: URL `https://domain/webhook/whatsapp`, verify token yang sama, dan langgan medan `messages`. Tanpa webhook, status Sampai dan Dibaca serta balasan BERHENTI tak akan direkod.
+
+WhatsApp tutup dari awal untuk setiap orang, sebab Meta wajibkan persetujuan. Hidupkan dalam Akaun, atau admin tanda selepas orang tu setuju. Kalau dia balas BERHENTI, hanya dia boleh hidupkan semula. Kalau Meta tamatkan versi API, tukar `WHATSAPP_VERSION`.
+
 ## Kalau tag hilang
 
 Setiap alat ada kod tetap, contohnya `HMR-001`. Ukir atau cat kod tu pada alat. QR, NFC atau barkod kilang cuma cara cepat untuk buka rekod yang sama. Bila tag hilang, tekan **Ganti tag**, dan tag lama terus tak boleh dipakai.
@@ -55,7 +71,6 @@ Akaun > Tempat dan kaunter > **Hidupkan kaunter tablet**, kemudian buka pautanny
 ## Belum ada
 
 - Bayaran langganan untuk pelanggan SaaS.
-- Hantar WhatsApp secara automatik. Sekarang butang WhatsApp buka mesej siap tulis, dan notis keluar dalam app.
 - Jejak GPS, RFID atau Bluetooth secara langsung. Lokasi dalam peta ialah lokasi terakhir yang direkod.
 
 ## Untuk programmer

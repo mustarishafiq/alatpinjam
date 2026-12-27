@@ -33,6 +33,7 @@ class PeopleController extends Controller
     {
         $d = $r->validate(self::RULES + ['pin' => 'nullable|digits_between:4,6', 'photo' => Photos::RULES]);
         $d['photo'] = Photos::store($r->file('photo'), 480);
+        $d['wa_on'] = $r->boolean('wa_on') && ($d['phone'] ?? null);
         $u = User::create($d + ['team_id' => $r->user()->team_id]);
 
         return redirect()->route('people.show', $u)->with('ok', "{$u->name} dah ditambah.");
@@ -91,6 +92,16 @@ class PeopleController extends Controller
         }
         if ($r->boolean('drop_pin')) {
             $d['pin'] = null;
+        }
+        if ($r->has('alerts')) {
+            $phone = $d['phone'] ?? null;
+            // Orang yang balas BERHENTI hanya boleh dihidupkan semula oleh dirinya sendiri.
+            $mine = $u->is($r->user());
+            $d['wa_on'] = $r->boolean('wa_on') && $phone && ($mine || ! $u->wa_stopped_at);
+            if ($mine) {
+                $d['mail_on'] = $r->boolean('mail_on');
+                $d['wa_stopped_at'] = $d['wa_on'] ? null : $u->wa_stopped_at;
+            }
         }
         if ($p = Photos::store($r->file('photo'), 480)) {
             Photos::drop($u->photo);

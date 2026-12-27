@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeskController;
 use App\Http\Controllers\HomeController;
@@ -75,9 +76,17 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
         Route::put('tempat/{location}', [PlaceController::class, 'update'])->name('places.update');
         Route::delete('tempat/{location}', [PlaceController::class, 'destroy'])->name('places.destroy');
         Route::post('tempat/{location}/kaunter', [PlaceController::class, 'kiosk'])->name('places.kiosk');
+        Route::get('peringatan', [AlertController::class, 'index'])->name('alerts');
+        Route::post('peringatan/ujian', [AlertController::class, 'test'])->middleware('throttle:5,1')->name('alerts.test');
         Route::get('laporan', [HomeController::class, 'reports'])->name('reports');
         Route::get('laporan/pinjaman.csv', [HomeController::class, 'csv'])->name('reports.csv');
     });
+});
+
+Route::match(['get', 'post'], 'e-mel/henti/{id}', [AlertController::class, 'stop'])->whereNumber('id')->middleware(['signed', 'throttle:30,1'])->name('mail.stop');
+Route::withoutMiddleware('web')->group(function () {
+    Route::get('webhook/whatsapp', [AlertController::class, 'verify']);
+    Route::post('webhook/whatsapp', [AlertController::class, 'hook']);
 });
 
 Route::prefix('kaunter/{kiosk}')->middleware(['tenant:kiosk', 'throttle:kaunter'])->group(function () {

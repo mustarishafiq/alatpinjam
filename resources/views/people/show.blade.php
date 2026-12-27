@@ -15,6 +15,10 @@
         <label class="medan">PIN kaunter <small>{{ $person->pin ? '(dah ada, isi untuk tukar)' : '(tak wajib)' }}</small><input name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
         @if ($person->pin)<label class="suis"><input type="checkbox" name="drop_pin" value="1"><span>Buang PIN</span></label>@endif
         <x-photo-input label="Tukar gambar" />
+        <input type="hidden" name="alerts" value="1">
+        @if ($person->wa_stopped_at && ! $person->is($me))<p class="petua">{{ $person->name }} dah berhenti terima WhatsApp. Dia sendiri boleh hidupkan semula dalam Akaun, atau balas MULA.</p>
+        @else<label class="suis"><input type="checkbox" name="wa_on" value="1" @checked($person->wa_on)><span>Peringatan WhatsApp<small>Tanda hanya kalau dia dah setuju.</small></span></label>@endif
+        @if ($person->is($me))<label class="suis"><input type="checkbox" name="mail_on" value="1" @checked($person->mail_on)><span>Peringatan e-mel</span></label>@endif
         <label class="suis"><input type="checkbox" name="active" value="1" @checked($person->active)><span>Akaun aktif<small>Tutup bila orang ni dah berhenti.</small></span></label>
         <button class="btn utama besar">Simpan</button></form>
 </section>
