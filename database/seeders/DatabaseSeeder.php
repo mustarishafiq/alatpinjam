@@ -78,6 +78,11 @@ class DatabaseSeeder extends Seeder
         $plan('DRL-004', ['name' => 'Tukar berus karbon', 'every' => 1, 'unit' => 'year'], 200);
         ServiceLog::create(['item_id' => $i['GEN-001']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar minyak enjin', 'done_on' => $t->copy()->subDays(70), 'hours' => 145, 'cost' => 85.5, 'vendor' => 'Bengkel Contoh Enjin']);
         ServiceLog::create(['item_id' => $i['DRL-004']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar berus karbon', 'done_on' => $t->copy()->subDays(200), 'cost' => 24]);
+        foreach (['GEN-001' => 1850, 'GRD-002' => 145, 'DRL-004' => 320, 'HMR-001' => 28, 'HMR-002' => 28, 'HMR-003' => 28, 'LDR-003' => 180] as $c => $rm) {
+            $i[$c]->update(['price' => $rm]);
+        }
+        ServiceLog::create(['item_id' => $i['GRD-002']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar suis dan bearing', 'done_on' => $t, 'cost' => 88]);
+        ServiceLog::create(['item_id' => $i['GEN-001']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar palam pencucuh', 'done_on' => $t, 'cost' => 32]);
         $this->command?->info('Masuk dengan farid@contoh.test dan kata laluan: katalaluan');
     }
 }

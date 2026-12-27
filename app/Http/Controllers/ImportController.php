@@ -83,9 +83,9 @@ class ImportController extends Controller
         $this->widths($sheet);
         $w->addRow(Row::fromValues($head, $bold));
         foreach ([
-            ['Hammer', '', 5, $place, 'Rak B2', '', '', 'Kod dibuat sendiri untuk 5 unit'],
-            ['Drill Bosch', 'DRL-101', 1, $place, 'Rak A1', 'SN48213', '9556001234567', ''],
-            ['Tangga 6 kaki', '', 2, 'Site A', '', '', '', 'Tempat baru dibuat sendiri'],
+            ['Hammer', '', 5, $place, 'Rak B2', '', '', 28, 'Kod dibuat sendiri untuk 5 unit'],
+            ['Drill Bosch', 'DRL-101', 1, $place, 'Rak A1', 'SN48213', '9556001234567', 320, ''],
+            ['Tangga 6 kaki', '', 2, 'Site A', '', '', '', '', 'Tempat baru dibuat sendiri'],
         ] as $row) {
             $w->addRow(Row::fromValues($row));
         }
@@ -96,7 +96,7 @@ class ImportController extends Controller
 
     private function widths($sheet): void
     {
-        foreach ([26, 14, 11, 22, 12, 16, 18, 36] as $i => $w) {
+        foreach ([26, 14, 11, 22, 12, 16, 18, 14, 36] as $i => $w) {
             $sheet->setColumnWidth($w, $i + 1);
         }
     }

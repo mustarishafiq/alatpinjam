@@ -69,6 +69,10 @@ Buka alat > **Tambah jadual**. Boleh ikut masa (setiap 6 bulan), ikut meter jam 
 - Admin diingatkan bila servis dah dekat (7 hari, atau baki 10% jam), bila sampai masa, kemudian setiap minggu.
 - Kos dan resit hanya admin nampak. Semua rekod boleh dimuat turun sebagai CSV.
 
+## Laporan bulanan
+
+Laporan > **Laporan bulanan**. Tekan Cetak, dan pilih "Save as PDF" kalau nak simpan fail. Pinjaman dikira lewat pada bulan alat sepatutnya dipulangkan. Alat dicadangkan untuk diganti bila kos servis 12 bulan sampai separuh harga beli, atau rosak 3 kali. Isi **Harga beli** pada alat, atau lajur Harga seunit dalam Excel, supaya perbandingan tu boleh dibuat.
+
 ## Kalau tag hilang
 
 Setiap alat ada kod tetap, contohnya `HMR-001`. Ukir atau cat kod tu pada alat. QR, NFC atau barkod kilang cuma cara cepat untuk buka rekod yang sama. Bila tag hilang, tekan **Ganti tag**, dan tag lama terus tak boleh dipakai.

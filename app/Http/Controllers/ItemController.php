@@ -193,7 +193,7 @@ class ItemController extends Controller
             'code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Z0-9][A-Z0-9.\-]*$/', Rule::unique('items')->where('team_id', $r->user()->team_id)->ignore($item?->id)],
             'icon' => ['nullable', Rule::in(array_keys(Item::ICONS))],
             'serial' => 'nullable|string|max:80', 'notes' => 'nullable|string|max:1000', 'shelf' => 'nullable|string|max:40',
-            'home_id' => 'nullable|integer', 'photo' => Photos::RULES,
+            'price' => 'nullable|numeric|min:0|max:9999999', 'home_id' => 'nullable|integer', 'photo' => Photos::RULES,
         ]);
         unset($d['photo']);
         $d['home_id'] = ToolDesk::placeId($d['home_id'] ?? null);

@@ -210,6 +210,11 @@ dl>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-
 .lajur+.kad{margin-top:14px}.rekod>.dua{margin-top:12px}
 .baris .btn.kecil-btn{min-height:44px;padding-inline:12px;flex:none}.kerap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}.kerap+.kerap{margin-top:8px}.kerap span{align-self:center;font-weight:400}
 .kos{font-weight:700;white-space:nowrap}.rekod form{margin:0}.panel .buang{margin-top:12px}
+/* laporan bulanan */
+.pintas+.lajur{margin-top:14px}.dua-kad{align-items:stretch}.bulan .btn{flex:none;min-width:58px}
+.bulanan{display:grid;gap:14px;max-width:1040px;margin-inline:auto;width:100%}.bulan{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:center}.bulan strong{display:block;font-size:22px;line-height:1.25}.bulan span{color:var(--m);font-size:15px}.mati{visibility:hidden}
+.ringkas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.ringkas span,.ringkas small{display:block;color:var(--m);font-size:14px}.ringkas strong{display:block;font-size:26px;line-height:1.25;letter-spacing:-.015em}@media(min-width:700px){.ringkas{grid-template-columns:repeat(4,minmax(0,1fr))}.dua-kad{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{@page{size:A4;margin:14mm}body:has(.bulanan){background:#fff;padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}body:has(.bulanan) :is(.atas,.bawah,.tajuk>.bulat,.tajuk>.btn,.bulan>.btn,.mesej){display:none!important}body:has(.bulanan) main,body:has(.bulanan) .tajuk{padding:0}.bulanan{max-width:none}.bulan{text-align:left;margin-bottom:4px}.bulanan .kad{border:1px solid var(--l);break-inside:avoid}.bulanan .lajur>.kad{break-inside:auto}.bulanan :is(.baris,.ukur){break-inside:avoid}.ringkas{grid-template-columns:repeat(4,1fr)}.dua-kad{grid-template-columns:1fr 1fr}}
 /* peringatan */
 .isi span.merah{color:var(--r)}
 .peringatan{display:flex;flex-direction:column;gap:8px}.peringatan legend{margin-bottom:8px}.suis small{font-weight:400;color:var(--m);overflow-wrap:anywhere}

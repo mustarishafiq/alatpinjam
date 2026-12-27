@@ -10,6 +10,7 @@ use App\Models\ServicePlan;
 use App\Models\User;
 use App\Models\Wait;
 use App\Support\Board;
+use App\Support\Monthly;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -87,6 +88,21 @@ class HomeController extends Controller
             'top' => DB::table('loans')->join('items', 'items.id', '=', 'loans.item_id')->where('loans.team_id', $team)->where('taken_at', '>=', $since)
                 ->selectRaw('items.id, items.name, items.code, count(*) as n')->groupBy('items.id', 'items.name', 'items.code')->orderByDesc('n')->orderBy('items.name')->limit(8)->get(),
             'idle' => Item::free()->with(['openLoan', 'location'])->whereDoesntHave('loans', fn ($q) => $q->where('taken_at', '>=', $since))->orderBy('name')->limit(8)->get(),
+        ]);
+    }
+
+    public function month(Request $r)
+    {
+        $month = today()->startOfMonth();
+        if (preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $q = is_string($r->query('bulan')) ? $r->query('bulan') : '')) {
+            $month = Carbon::createFromFormat('!Y-m', $q)->min($month);
+        }
+        $m = new Monthly($month);
+
+        return view('report-month', [
+            'month' => $month, 'now' => $m->totals(), 'last' => (new Monthly($month->copy()->subMonth()))->totals(),
+            'people' => $m->people(), 'costs' => $m->costs(), 'used' => $m->used(), 'replace' => $m->replace(),
+            'noprice' => Item::inUse()->whereNull('price')->count(),
         ]);
     }
 

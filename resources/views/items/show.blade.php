@@ -19,6 +19,7 @@
             @elseif ($item->seen_at)<div><dt>Direkod</dt><dd>{{ bila($item->seen_at) }}</dd></div>@endif
             @if ($item->home && $item->home_id !== $item->location_id)<div><dt>Tempat simpan</dt><dd>{{ $item->home->name }}{{ $item->shelf ? ", {$item->shelf}" : '' }}</dd></div>@endif
             @if ($item->serial)<div><dt>No. siri</dt><dd>{{ $item->serial }}</dd></div>@endif
+            @if ($item->price !== null && $me->isAdmin())<div><dt>Harga beli</dt><dd>RM{{ number_format($item->price, 2) }}</dd></div>@endif
             @if ($item->notes)<div><dt>Nota</dt><dd>{{ $item->notes }}</dd></div>@endif
         </dl>
         <div class="aksi">

@@ -26,6 +26,7 @@ class ItemImport
         'shelf' => ['Rak', 'shelf', 'rack', 'bin'],
         'serial' => ['No. siri', 'nombor siri', 'siri', 'serial', 'serial no', 'serial number', 's n'],
         'barcode' => ['Barkod', 'barcode', 'kod bar', 'upc', 'ean'],
+        'price' => ['Harga seunit', 'harga', 'harga beli', 'harga rm', 'harga seunit rm', 'price', 'unit price', 'purchase price', 'cost', 'kos'],
         'notes' => ['Nota', 'catatan', 'note', 'notes', 'remark', 'remarks'],
     ];
 
@@ -105,7 +106,11 @@ class ItemImport
             $code = Str::upper($r['code']);
             $count = $r['count'] === '' ? 1 : (ctype_digit($r['count']) ? (int) $r['count'] : 0);
             $bar = Str::lower($r['barcode']);
+            $r['price'] = trim(preg_replace('/^rm\s*|[,\s]/i', '', $r['price']));
             $why = [];
+            if ($r['price'] !== '' && (! preg_match('/^\d+(\.\d+)?$/', $r['price']) || $r['price'] > 9999999)) {
+                $why[] = 'Harga mesti nombor, contohnya 120.50.';
+            }
             if ($r['name'] === '') {
                 $why[] = 'Nama alat kosong.';
             }
@@ -179,7 +184,7 @@ class ItemImport
                     $code = $r['code'] ?: self::nextCode($r['name'], $used, $last);
                     $home = $r['place'] === null ? null : $ids[$r['place']];
                     $i = Item::create([
-                        'code' => $code, 'name' => $r['name'], 'icon' => $r['icon'], 'serial' => $r['serial'] ?: null, 'notes' => $r['notes'] ?: null,
+                        'code' => $code, 'name' => $r['name'], 'icon' => $r['icon'], 'serial' => $r['serial'] ?: null, 'price' => $r['price'] === '' ? null : round((float) $r['price'], 2), 'notes' => $r['notes'] ?: null,
                         'shelf' => $r['shelf'] ?: null, 'home_id' => $home, 'location_id' => $home, 'seen_at' => now(),
                     ]);
                     $i->tags()->create(['value' => Tag::freshValue()]);

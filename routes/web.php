@@ -88,6 +88,7 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
         Route::get('peringatan', [AlertController::class, 'index'])->name('alerts');
         Route::post('peringatan/ujian', [AlertController::class, 'test'])->middleware('throttle:5,1')->name('alerts.test');
         Route::get('laporan', [HomeController::class, 'reports'])->name('reports');
+        Route::get('laporan/bulanan', [HomeController::class, 'month'])->name('reports.month');
         Route::get('laporan/pinjaman.csv', [HomeController::class, 'csv'])->name('reports.csv');
     });
 });

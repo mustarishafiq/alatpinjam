@@ -25,7 +25,7 @@ class Item extends Model
 
     protected function casts(): array
     {
-        return ['lat' => 'float', 'lng' => 'float', 'seen_at' => 'datetime'];
+        return ['lat' => 'float', 'lng' => 'float', 'seen_at' => 'datetime', 'price' => 'decimal:2'];
     }
 
     public function home(): BelongsTo

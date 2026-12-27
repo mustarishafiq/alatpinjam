@@ -8,7 +8,7 @@
 <section class="kad"><div class="tajuk-kad"><h2>Lajur dalam fail</h2><a class="btn lembut" href="{{ route('import.template') }}"><x-ico n="ambil" s="20" />Templat</a></div>
     <p class="petua">Hanya <strong>Nama alat</strong> yang wajib. Susunan lajur tak penting, dan tajuk English macam Item, Qty dan Location pun boleh.</p>
     <dl class="lajur-senarai">
-        @foreach (['Nama alat' => 'Wajib', 'Kod' => 'Kosongkan, sistem buat sendiri', 'Bilangan' => 'Kosong bermaksud 1 unit', 'Tempat simpan' => 'Tempat baru dibuat sendiri', 'Rak' => 'Contoh: Rak B2', 'No. siri' => 'Satu baris untuk satu unit', 'Barkod' => 'Barkod kilang yang boleh discan', 'Nota' => 'Apa-apa catatan'] as $k => $n)<div><dt>{{ $k }}</dt><dd>{{ $n }}</dd></div>@endforeach
+        @foreach (['Nama alat' => 'Wajib', 'Kod' => 'Kosongkan, sistem buat sendiri', 'Bilangan' => 'Kosong bermaksud 1 unit', 'Tempat simpan' => 'Tempat baru dibuat sendiri', 'Rak' => 'Contoh: Rak B2', 'No. siri' => 'Satu baris untuk satu unit', 'Barkod' => 'Barkod kilang yang boleh discan', 'Harga seunit' => 'Hanya admin nampak', 'Nota' => 'Apa-apa catatan'] as $k => $n)<div><dt>{{ $k }}</dt><dd>{{ $n }}</dd></div>@endforeach
     </dl>
 </section>
 </div>

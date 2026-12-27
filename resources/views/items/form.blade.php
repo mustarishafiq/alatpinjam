@@ -13,6 +13,7 @@
     <div class="dua"><label class="medan">Kod ukiran<input name="code" maxlength="30" value="{{ old('code', $item->code) }}" placeholder="Dibuat sendiri" autocapitalize="characters"></label>
     @unless ($item->exists)<label class="medan">Berapa unit?<input type="number" name="count" min="1" max="50" value="{{ old('count', 1) }}" inputmode="numeric"></label>@else<label class="medan">No. siri<input name="serial" maxlength="80" value="{{ old('serial', $item->serial) }}"></label>@endunless</div>
     @unless ($item->exists)<label class="medan">No. siri <small>(tak wajib)</small><input name="serial" maxlength="80" value="{{ old('serial') }}"></label>@endunless
+    <label class="medan">Harga beli <small>(RM, tak wajib)</small><input type="number" name="price" min="0" step="0.01" inputmode="decimal" value="{{ old('price', $item->price) }}"></label>
     <label class="medan">Nota <small>(tak wajib)</small><textarea name="notes" rows="2" maxlength="1000">{{ old('notes', $item->notes) }}</textarea></label>
     @if ($item->exists)<label class="suis"><input type="checkbox" name="retire" value="1" @checked(old('retire', $item->status === 'retired'))><span>Simpan alat ni<small>Tak dipakai lagi. Sejarah kekal.</small></span></label>@endif
     <button class="btn utama besar">{{ $item->exists ? 'Simpan' : 'Tambah alat' }}</button>
