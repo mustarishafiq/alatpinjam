@@ -130,7 +130,7 @@ Tools > **Tool kits**. Admins group tools that always travel together, such as a
 
 To plan ahead, press **Book kit** and choose the dates. Tools that are taken on those dates are left out, with the reason shown. A kit booking can be cancelled as a whole, or one tool at a time from the calendar. When the last tool that is still out comes back, the person who booked gets one message for the whole kit.
 
-Kits are not in the tablet kiosk yet.
+Kits work on the tablet kiosk too: scan the kit's QR code, or choose the kit on the screen.
 
 ## Stock audit
 
@@ -148,7 +148,7 @@ Every tool has a permanent code, such as `HMR-001`. Engrave or paint it on the t
 
 ## Tablet kiosk
 
-Account > Places and kiosks > **Turn on tablet kiosk**, then open its link on the tablet in the store. The link itself is the key, so do not share it. People with a PIN must enter it to borrow. USB and Bluetooth barcode scanners work without setup.
+Account > Places and kiosks > **Turn on tablet kiosk**, then open its link on the tablet in the store. The link itself is the key, so do not share it. People with a PIN must enter it to borrow. Tools and whole kits can be borrowed and returned there. USB and Bluetooth barcode scanners work without setup.
 
 ## Not included yet
 

@@ -1,0 +1,5 @@
+@props(['places'])
+<fieldset class="pilih"><legend>{{ __('Where is it going?') }}</legend><div class="pil radio">@foreach ($places as $l)<label><input type="radio" name="location_id" value="{{ $l->id }}" @checked((int) old('location_id') === $l->id)>{{ $l->name }}</label>@endforeach<label><input type="radio" name="location_id" value="" @checked(! old('location_id'))>{{ __('Not sure yet') }}</label></div></fieldset>
+<fieldset class="pilih"><legend>{{ __('When is it due back?') }}</legend><div class="pil radio">@foreach ([0 => __('Today'), 1 => __('Tomorrow'), 3 => __('3 days'), 7 => __('One week')] as $n => $t)<label><input type="radio" name="days" value="{{ $n }}" data-hingga="{{ today()->addDays($n)->toDateString() }}" @checked((int) old('days', 3) === $n)>{{ $t }}</label>@endforeach</div></fieldset>
+<label class="medan" data-pinbox hidden>PIN<input type="password" name="pin" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+<button class="btn utama besar" data-go>{{ __('Borrow') }}</button>

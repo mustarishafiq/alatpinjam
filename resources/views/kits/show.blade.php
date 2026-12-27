@@ -49,11 +49,7 @@
 @endif
 @foreach ($held as $loans)@php($u = $loans->first()->user)@continue(! $u->is($me) && ! $me->isAdmin())
 <x-panel id="return-{{ $u->id }}" title="{{ __('Return :kit', ['kit' => $kit->name]) }}"><form method="post" action="{{ route('kits.return', $kit) }}" enctype="multipart/form-data" data-bilang>@csrf<input type="hidden" name="holder" value="{{ $u->id }}">
-    <fieldset class="tanda-senarai tanda-pulang"><legend>{{ __('What came back?') }}</legend><p class="petua">{{ __('Untick anything left behind. It stays with :u.', ['u' => $u->is($me) ? __('you') : $u->name]) }}</p>
-    @foreach ($loans as $l)@php($i = $l->item)
-    <div class="baris pilih-baris"><input type="checkbox" name="items[]" value="{{ $i->id }}" id="p{{ $i->id }}" data-ada @checked($old === null || in_array($i->id, $old))><x-pic :i="$i" s="44" /><label class="isi" for="p{{ $i->id }}"><strong>{{ $i->name }} <small>{{ $i->code }}</small></strong></label><label class="suis"><input type="checkbox" name="broken[]" value="{{ $i->id }}" @checked(in_array($i->id, old('broken', [])))><span>{{ __('Broken') }}</span></label>
-    @if ($i->meter !== null)<label class="medan meter">{{ __('Hour meter') }} <small>{{ __('(last :n)', ['n' => number_format($i->meter)]) }}</small><input type="number" name="meter[{{ $i->id }}]" min="0" max="9999999" inputmode="numeric" value="{{ old("meter.{$i->id}") }}"></label>@endif</div>
-    @endforeach</fieldset>
+    <x-kit-return :loans="$loans" :who="$u->is($me) ? __('you') : $u->name" />
     <x-place-select :places="$places" label="{{ __('Where are you putting it?') }}" empty="{{ __('Its storage place') }}" />
     <label class="medan">{{ __('Notes') }} <small>{{ __('(optional)') }}</small><input name="note" maxlength="500" value="{{ old('note') }}"></label><x-photo-input label="{{ __('Take a photo') }}" />
     <button class="btn utama besar" data-n-alat="{{ __('Return # tool|Return # tools') }}">{{ __('Return tool') }}</button></form></x-panel>

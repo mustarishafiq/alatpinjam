@@ -71,9 +71,7 @@ class KitController extends Controller
         $loan = $l ? [['', $l->isLate() ? '9999-12-31' : $l->due_on->toDateString(), $l->isLate()
             ? __('Not returned by :user yet', ['user' => $l->user->name]) : __('With :user until :date', ['user' => $l->user->name, 'date' => tarikh($l->due_on)])]] : [];
 
-        return [...$loan, ...$i->bookings->map(fn ($b) => [$b->starts_on->toDateString(), $b->ends_on->toDateString(), $b->starts_on->eq($b->ends_on)
-            ? __(':user booked :date', ['user' => $b->user->name, 'date' => tarikh($b->starts_on)])
-            : __(':user booked :date to :date2', ['user' => $b->user->name, 'date' => tarikh($b->starts_on), 'date2' => tarikh($b->ends_on)])])];
+        return [...$loan, ...$i->bookings->map(fn ($b) => [$b->starts_on->toDateString(), $b->ends_on->toDateString(), $b->says()])];
     }
 
     private function form(Kit $kit)

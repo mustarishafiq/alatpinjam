@@ -212,4 +212,64 @@ class KitTest extends TestCase
         $this->assertSame('Set wiring yang kau tempah dah sedia', $n()[1]);
         $this->assertCount(2, $n());
     }
+
+    public function test_set_di_kaunter(): void
+    {
+        $c = $this->company();
+        $k = $this->kit($c);
+        $c->ali->update(['pin' => '4321']);
+        $all = [$c->hammer->id, $c->drill->id, $c->gen->id];
+        $this->book($c, $k, $c->abu, [$c->gen->id], 2, 3)->assertSessionHasNoErrors();
+        auth()->logout();
+        $u = "/kiosk/{$c->stor->kiosk_token}";
+        $page = "$u?q={$k->tag}";
+        $go = fn (string $do, array $d) => $this->from($page)->post("$u/kits/$do", $d + ['kit' => $k->id]);
+        $this->get($u)->assertOk()->assertSee('Scan, atau pilih alat atau set')->assertSee('Set wiring');
+        $this->get("$u?q=".urlencode($k->url()))->assertOk()->assertSee('Siapa ambil?')->assertSee('Abu tempah')->assertDontSee('4321');
+
+        $d = ['user' => $c->ali->id, 'days' => 1, 'location_id' => $c->site->id, 'pin' => '4321'];
+        $go('borrow', ['items' => $all, 'pin' => ''] + $d)->assertRedirect($page)->assertSessionHasErrors('pin');
+        $go('borrow', ['items' => []] + $d)->assertSessionHasErrors('alat');
+        $go('borrow', ['items' => $all, 'days' => 3] + $d)->assertSessionHasErrors('alat');
+        $this->in($c->team);
+        $this->assertSame(0, Loan::count());
+        $go('borrow', ['items' => $all] + $d)->assertSessionHasNoErrors()->assertRedirect($u);
+        $this->get($u)->assertSee('Ali dah ambil Set wiring')->assertSee('3 alat.');
+        $this->in($c->team);
+        $this->assertSame(3, Loan::where('kit_id', $k->id)->where('user_id', $c->ali->id)->count());
+
+        // Semua pada seorang: terus ke pemulangan. Drill tertinggal, hammer rosak.
+        $this->get($page)->assertOk()->assertSee('Apa yang dah balik?')->assertSee('Ada pada Ali');
+        $go('return', ['holder' => $c->ali->id, 'items' => []])->assertSessionHasErrors('alat');
+        $go('return', ['holder' => $c->abu->id, 'items' => $all])->assertSessionHasErrors('alat');
+        $go('return', ['holder' => $c->ali->id, 'items' => [$c->hammer->id, $c->gen->id], 'broken' => [$c->hammer->id, $c->drill->id], 'meter' => [$c->gen->id => 130]])->assertSessionHasNoErrors()->assertRedirect($u);
+        $this->get($u)->assertSee('Set wiring, 2 alat dah dipulangkan')->assertSee('Letak alat yang rosak di tempat baiki. 1 alat masih pada Ali.');
+        $this->in($c->team);
+        $this->assertSame(['dibaiki', 'dipinjam', 'ada'], array_map(fn ($i) => $i->fresh()->state(), [$c->hammer, $c->drill, $c->gen]));
+        $this->assertSame([130, $c->stor->id], [(int) $c->gen->fresh()->meter, $c->gen->fresh()->location_id]);
+
+        // Sebahagian keluar: tanya dahulu.
+        $this->get($page)->assertSee('Nak buat apa?')->assertSee('Pulangkan alat Ali');
+        $this->get("$page&do=borrow")->assertSee('Siapa ambil?');
+        $this->get("$page&holder={$c->ali->id}")->assertSee('Apa yang dah balik?');
+        $go('return', ['holder' => $c->ali->id, 'items' => [$c->drill->id]])->assertSessionHasNoErrors();
+        $this->get($u)->assertSee('Terima kasih.');
+    }
+
+    public function test_kaunter_syarikat_lain_tak_nampak_set(): void
+    {
+        $a = $this->company();
+        $b = $this->company('B');
+        $k = $this->kit($b);
+        auth()->logout();
+        $u = "/kiosk/{$a->stor->kiosk_token}";
+        $this->get($u)->assertOk()->assertDontSee('Set wiring');
+        $this->get("$u?q={$k->tag}")->assertSee('Tak jumpa');
+        $this->post("$u/kits/borrow", ['kit' => $k->id, 'items' => [$b->hammer->id], 'user' => $a->ali->id, 'days' => 1])->assertNotFound();
+        $this->post("$u/kits/return", ['kit' => $k->id, 'holder' => $b->ali->id, 'items' => [$b->hammer->id]])->assertNotFound();
+        // Stor yang tak simpan apa-apa alat set tak menunjukkan set itu.
+        $this->in($b->team);
+        $b->site->update(['kiosk_token' => str_repeat('s', 40)]);
+        $this->get('/kiosk/'.str_repeat('s', 40))->assertOk()->assertDontSee('Set wiring');
+    }
 }

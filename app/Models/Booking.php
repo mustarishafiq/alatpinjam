@@ -19,6 +19,14 @@ class Booking extends Model
         return ['starts_on' => 'date', 'ends_on' => 'date'];
     }
 
+    /** Perlukan user dimuatkan. */
+    public function says(): string
+    {
+        return $this->starts_on->eq($this->ends_on)
+            ? __(':user booked :date', ['user' => $this->user->name, 'date' => tarikh($this->starts_on)])
+            : __(':user booked :date to :date2', ['user' => $this->user->name, 'date' => tarikh($this->starts_on), 'date2' => tarikh($this->ends_on)]);
+    }
+
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);

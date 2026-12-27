@@ -31,6 +31,8 @@ const ms = document.documentElement.lang === 'ms', MS = {
   ":n available": ":n alat ada",
   "Location marked": "Lokasi dah ditanda",
   ":name borrows": ":name ambil",
+  ":name borrows 1 tool": ":name ambil 1 alat",
+  ":name borrows :n tools": ":name ambil :n alat",
 };
 const T = (s, v = {}) => (ms && MS[s] || s).replace(/:(\w+)/g, (m, k) => v[k] ?? m);
 
@@ -227,7 +229,25 @@ if (home) {
   if (!start) setTimeout(() => location.replace(home), 20 * 60e3); // segarkan sesi dan senarai
   if (start > 10) ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => left = start));
   const f = $('[data-kioskform]');
-  if (f) { const box = $('[data-pinbox]', f), sync = () => { const r = $('[name=user]:checked', f); if (!r) return; $('[data-go]', f).textContent = T(':name borrows', r.dataset); const need = 'pin' in r.dataset; box.hidden = !need; $('input', box).required = need; }; f.addEventListener('change', e => { if (e.target.name === 'user') { $('input', box).value = ''; sync(); if (!box.hidden) $('input', box).focus(); } }); sync(); }
+  if (f) {
+    const box = $('[data-pinbox]', f), pin = $('input', box), go = $('[data-go]', f), tools = $$('[name="items[]"]', f);
+    const sync = () => {
+      const r = $('[name=user]:checked', f), end = $('[name=days]:checked', f).dataset.hingga;
+      tools.forEach(c => { // tempahan orang lain dalam tempoh ni: nyahtanda dan tunjuk sebabnya
+        const hit = r && JSON.parse(c.dataset.tempah).find(([u, from]) => u !== +r.value && from <= end), why = $('[data-sebab]', c.parentNode);
+        if (hit && !c.disabled) c.dataset.mahu = c.checked ? 1 : '';
+        if (hit) c.checked = false; else if (c.disabled) c.checked = !!c.dataset.mahu;
+        c.disabled = !!hit; why.hidden = !hit; why.textContent = hit ? hit[2] : '';
+      });
+      const n = tools.filter(c => c.checked).length;
+      go.disabled = tools.length > 0 && !n;
+      if (!r) return;
+      go.textContent = T(!tools.length ? ':name borrows' : n === 1 ? ':name borrows 1 tool' : ':name borrows :n tools', { name: r.dataset.name, n });
+      box.hidden = !('pin' in r.dataset); pin.required = !box.hidden;
+    };
+    f.addEventListener('change', e => { sync(); if (e.target.name === 'user') { pin.value = ''; if (!box.hidden && !tools.length) pin.focus(); } });
+    addEventListener('pageshow', sync); sync();
+  }
   // Pengimbas tangan menaip seperti papan kekunci, jadi fokus sentiasa sedia.
   if (matchMedia('(pointer: fine)').matches) $('[data-focus]')?.focus();
 }

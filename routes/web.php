@@ -125,6 +125,8 @@ Route::prefix('kiosk/{kiosk}')->middleware(['tenant:kiosk', 'throttle:kaunter'])
     Route::get('/', [KioskController::class, 'show'])->name('kiosk');
     Route::post('borrow', [KioskController::class, 'take'])->name('kiosk.take');
     Route::post('return', [KioskController::class, 'giveBack'])->name('kiosk.return');
+    Route::post('kits/borrow', [KioskController::class, 'takeKit'])->name('kiosk.kit.take');
+    Route::post('kits/return', [KioskController::class, 'returnKit'])->name('kiosk.kit.return');
     Route::get('photos/{path}', fn (string $kiosk, string $path) => Photos::respond($path))->where('path', '.*')->withoutMiddleware('throttle:kaunter')->name('kiosk.photo');
 });
 
