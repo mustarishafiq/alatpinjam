@@ -13,7 +13,7 @@
     <a href="{{ route('people') }}"><i class="firus"><x-ico n="orang" s="27" /></i>Orang</a>
     <a href="{{ route('items', ['status' => 'dibaiki']) }}"><i class="merah"><x-ico n="rosak" s="27" /></i>Rosak</a>
     @can('admin')<a href="{{ route('reports') }}"><i class="kuning"><x-ico n="lapor" s="27" /></i>Laporan</a>@else<a href="{{ route('notices') }}"><i class="kuning"><x-ico n="loceng" s="27" /></i>Notis</a>@endcan
-    <a href="{{ route('items') }}"><i class="kelabu"><x-ico n="semua" s="27" /></i>Semua</a>
+    <a href="{{ route('items') }}"><i class="kelabu"><x-ico n="semua" s="27" /></i>Alat</a>
 </nav>
 @if (! $any)
 <section class="kad mula">
@@ -41,6 +41,11 @@
         <div class="baris"><x-face :u="$l->user" /><div class="isi"><strong>{{ $l->user->name }}, {{ $l->item->name }}</strong><b class="merah">{{ $l->dueText() }}</b></div>
         @if ($l->user_id !== $me->id)<form method="post" action="{{ route('remind', $l->item) }}">@csrf<button class="btn bahaya">Ingatkan</button></form>@endif</div>
         @endforeach
+    </section>
+    @endif
+    @if ($service->isNotEmpty())
+    <section class="kad papan-servis"><div class="tajuk-kad"><h2>Servis alat</h2><a href="{{ route('service') }}">Lihat semua</a></div>
+        @foreach ($service->take(4) as $p)<x-plan :p="$p" />@endforeach
     </section>
     @endif
     @if ($free->isNotEmpty())

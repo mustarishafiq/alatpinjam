@@ -48,10 +48,10 @@ class KioskController extends Controller
 
     public function giveBack(Request $r, string $kiosk)
     {
-        $d = $r->validate(['item' => 'required|integer', 'condition' => 'required|in:baik,rosak']);
+        $d = $r->validate(['item' => 'required|integer', 'condition' => 'required|in:baik,rosak', 'meter' => 'nullable|integer|min:0|max:9999999']);
         $item = Item::with('openLoan.user')->findOrFail($d['item']);
         $who = $item->openLoan?->user_id;
-        $this->desk->giveBack($item, ['location_id' => $r->attributes->get('place')->id], null, $d['condition'] === 'rosak');
+        $this->desk->giveBack($item, ['location_id' => $r->attributes->get('place')->id, 'meter' => $d['meter'] ?? null], null, $d['condition'] === 'rosak');
 
         return redirect()->route('kiosk', $kiosk)->with('done', ['who' => $who, 'text' => "{$item->name} dah dipulangkan", 'sub' => $d['condition'] === 'rosak' ? 'Ditanda rosak. Letak di tempat baiki.' : ($item->shelf ? "Letak di {$item->shelf}." : 'Terima kasih.')]);
     }

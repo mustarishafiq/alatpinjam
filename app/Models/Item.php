@@ -20,6 +20,9 @@ class Item extends Model
 
     protected $attributes = ['status' => 'ready'];
 
+    /** Dipakai oleh state(), jadi sentiasa dimuatkan. */
+    protected $with = ['blockers'];
+
     protected function casts(): array
     {
         return ['lat' => 'float', 'lng' => 'float', 'seen_at' => 'datetime'];
@@ -60,6 +63,27 @@ class Item extends Model
         return $this->hasMany(Activity::class)->latest('id');
     }
 
+    public function plans(): HasMany
+    {
+        return $this->hasMany(ServicePlan::class)->orderBy('id');
+    }
+
+    /** Jadual servis yang menghalang pinjaman bila lewat. */
+    public function blockers(): HasMany
+    {
+        return $this->hasMany(ServicePlan::class)->where('block', true);
+    }
+
+    public function serviceLogs(): HasMany
+    {
+        return $this->hasMany(ServiceLog::class)->latest('done_on')->latest('id');
+    }
+
+    public function blocked(): bool
+    {
+        return $this->blockers->contains(fn ($p) => $p->overdue($this->meter));
+    }
+
     public function scopeInUse(Builder $q): void
     {
         $q->where('status', '!=', 'retired');
@@ -67,7 +91,8 @@ class Item extends Model
 
     public function scopeFree(Builder $q): void
     {
-        $q->where('status', 'ready')->whereDoesntHave('openLoan');
+        $q->where('status', 'ready')->whereDoesntHave('openLoan')->whereDoesntHave('blockers', fn ($q) => $q
+            ->where(fn ($q) => $q->whereDate('service_plans.due_on', '<', today())->orWhereColumn('service_plans.due_hours', '<=', 'items.meter')));
     }
 
     public function scopeSearch(Builder $q, ?string $s): void
@@ -86,13 +111,14 @@ class Item extends Model
             ->orWhereHas('location', fn ($q) => $has($q, 'locations.name')));
     }
 
-    /** lewat, dipinjam, ada, dibaiki, simpan */
+    /** lewat, dipinjam, ada, dibaiki, servis, simpan */
     public function state(): string
     {
         return match (true) {
             $this->openLoan !== null => $this->openLoan->isLate() ? 'lewat' : 'dipinjam',
             $this->status === 'repair' => 'dibaiki',
             $this->status === 'retired' => 'simpan',
+            $this->blocked() => 'servis',
             default => 'ada',
         };
     }

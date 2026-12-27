@@ -9,7 +9,7 @@
     <div class="butir-gambar"><x-pic :i="$item" s="220" /></div>
     <div class="butir-isi">
         <div class="butir-kod"><span>{{ $item->code }}</span><x-chip :s="$s" /></div>
-        <h2>{{ match ($s) { 'ada' => 'Boleh diambil', 'dibaiki' => 'Sedang dibaiki', 'simpan' => 'Dah disimpan', default => 'Ada pada '.($mine ? 'kau' : $loan->user->name) } }}</h2>
+        <h2>{{ match ($s) { 'ada' => 'Boleh diambil', 'dibaiki' => 'Sedang dibaiki', 'simpan' => 'Dah disimpan', 'servis' => 'Perlu servis dulu', default => 'Ada pada '.($mine ? 'kau' : $loan->user->name) } }}</h2>
         @if ($loan)
         <div class="baris"><x-face :u="$loan->user" s="50" /><div class="isi"><strong>{{ $loan->user->name }}</strong><b class="{{ $loan->isLate() ? 'merah' : 'hijau' }}">{{ $loan->dueText() }}</b></div></div>
         @endif
@@ -31,13 +31,15 @@
             @can('admin')<button type="button" class="btn halus" data-open="pulang">Rekod dipulangkan</button>@endcan
         @elseif ($s === 'dibaiki')@can('admin')<form method="post" action="{{ route('fixed', $item) }}">@csrf<button class="btn utama besar"><x-ico n="ok" />Dah siap dibaiki</button></form>@endcan
         @endif
-        @if ($s !== 'simpan')<div class="dua"><button type="button" class="btn halus" data-open="lokasi"><x-ico n="peta" s="20" />Kemas kini lokasi</button>@if ($s === 'ada')<button type="button" class="btn halus" data-open="rosak"><x-ico n="rosak" s="20" />Lapor rosak</button>@endif</div>@endif
+        @if ($s === 'servis')<p class="petua">Alat ni tak boleh dipinjam sampai servis dibuat.</p>@can('admin')<button type="button" class="btn utama besar" data-open="servis"><x-ico n="servis" />Rekod servis</button>@endcan @endif
+        @if ($s !== 'simpan')<div class="dua"><button type="button" class="btn halus" data-open="lokasi"><x-ico n="peta" s="20" />Kemas kini lokasi</button>@if ($s === 'ada' || $s === 'servis')<button type="button" class="btn halus" data-open="rosak"><x-ico n="rosak" s="20" />Lapor rosak</button>@endif</div>@endif
         </div>
     </div>
 </section>
 @if ($item->bookings->isNotEmpty())
 <section class="kad"><h2>Tempahan</h2>@foreach ($item->bookings as $b)<div class="baris"><x-face :u="$b->user" /><div class="isi"><strong>{{ $b->user->name }}</strong><span>{{ tarikh($b->starts_on) }}{{ $b->starts_on->eq($b->ends_on) ? '' : ' hingga '.tarikh($b->ends_on) }}</span></div>@if ($b->user_id === $me->id || $me->isAdmin())<form method="post" action="{{ route('unbook', $b) }}">@csrf @method('delete')<button class="btn halus">Batal</button></form>@endif</div>@endforeach</section>
 @endif
+@include('items.service')
 <section class="kad"><h2>Sejarah</h2>
     @forelse ($history as $a)<div class="baris"><x-face :u="$a->user" /><div class="isi"><strong>{{ $a->user->name }} {{ $a->says() }}</strong><span>{{ bila($a->created_at) }}</span>@if ($a->note)<p>{{ $a->note }}</p>@endif</div>@if ($a->photo)<a href="{{ gambar($a->photo) }}" target="_blank" rel="noopener"><img class="kecil-img" src="{{ gambar($a->photo) }}" alt="Gambar bukti" loading="lazy"></a>@endif</div>@empty<p class="tiada">Belum pernah dipinjam.</p>@endforelse
 </section>
@@ -56,6 +58,8 @@
     <label class="medan">Untuk apa? <small>(tak wajib)</small><input name="purpose" maxlength="120" value="{{ old('purpose') }}" placeholder="Contoh: pasang pintu"></label>
     <x-photo-input label="Ambil gambar keadaan" /><x-gps />
     <button class="btn utama besar">Ambil</button></form></x-panel>
+@endif
+@if ($s === 'ada' || $s === 'servis')
 <x-panel id="rosak" title="Lapor rosak"><form method="post" action="{{ route('broken', $item) }}" enctype="multipart/form-data">@csrf
     <label class="medan">Apa yang rosak?<textarea name="note" required maxlength="500" rows="3">{{ old('note') }}</textarea></label><x-photo-input label="Tambah gambar" /><button class="btn bahaya besar">Hantar laporan</button></form></x-panel>
 @endif
@@ -69,6 +73,7 @@
 <x-panel id="pulang" title="Pulangkan {{ $item->name }}"><form method="post" action="{{ route('return', $item) }}" enctype="multipart/form-data">@csrf
     <x-place-select :places="$places" :value="$item->home_id" label="Letak di mana?" empty="Tempat simpan asal" />
     <fieldset class="pilih"><legend>Keadaan alat</legend><div class="pil radio"><label><input type="radio" name="condition" value="baik" checked>Baik</label><label><input type="radio" name="condition" value="rosak">Ada rosak</label></div></fieldset>
+    @if ($item->meter !== null)<label class="medan">Bacaan meter jam <small>(terakhir {{ number_format($item->meter) }})</small><input type="number" name="meter" min="0" max="9999999" inputmode="numeric" value="{{ old('meter') }}"></label>@endif
     <label class="medan">Nota <small>(tak wajib)</small><input name="note" maxlength="500" value="{{ old('note') }}"></label><x-photo-input label="Ambil gambar" />
     <button class="btn utama besar">Pulangkan</button></form></x-panel>
 @endif

@@ -3,6 +3,7 @@
 use App\Models\Loan;
 use App\Models\Notice;
 use App\Models\Outbox;
+use App\Models\ServicePlan;
 use App\Models\User;
 use App\Support\Alerts;
 use App\Support\WhatsApp;
@@ -40,6 +41,29 @@ Artisan::command('alat:ingatkan', function () {
         foreach (User::where('team_id', $id)->where('role', 'admin')->where('active', true)->get() as $admin) {
             $late = $due()->where('team_id', $id)->whereDate('due_on', '<', today())->where('user_id', '!=', $admin->id)->orderBy('due_on')->get();
             $late->isEmpty() || Alerts::late($admin, $late);
+        }
+    }
+    // Servis: sekali bila dah dekat, sekali bila sampai masa, kemudian setiap minggu selagi belum dibuat.
+    $service = [];
+    ServicePlan::withoutGlobalScope('team')->near()->whereHas('item', fn ($q) => $q->withoutGlobalScope('team')->inUse())
+        ->with(['item' => fn ($q) => $q->withoutGlobalScope('team')])->chunkById(200, function ($plans) use (&$service) {
+            foreach ($plans as $p) {
+                $stage = $p->stage($p->item->meter);
+                if ($stage && ($stage !== $p->told || ($stage === 'due' && $p->told_on->lte(today()->subWeek())))) {
+                    $service[$p->team_id][] = $p;
+                }
+            }
+        });
+    foreach ($service as $id => $plans) {
+        $plans = collect($plans)->sortByDesc(fn ($p) => $p->stage($p->item->meter) === 'due')->values();
+        foreach (User::where('team_id', $id)->where('role', 'admin')->where('active', true)->get() as $admin) {
+            foreach ($plans as $p) {
+                $n += (int) Notice::tell($admin->id, "{$p->item->name} {$p->item->code}, ".lcfirst($p->name).': '.lcfirst($p->dueText($p->item->meter)), route('items.show', $p->item_id, false).'#kad-servis', "servis-{$p->id}-".today()->toDateString());
+            }
+            Alerts::service($admin, $plans);
+        }
+        foreach ($plans as $p) {
+            $p->update(['told' => $p->stage($p->item->meter), 'told_on' => today()]);
         }
     }
     Outbox::withoutGlobalScope('team')->where('created_at', '<', now()->subDays(90))->delete();

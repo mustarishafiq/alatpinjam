@@ -236,7 +236,7 @@ class AlertTest extends TestCase
         $this->artisan('alat:wa-templat --semak')->assertSuccessful();
         Http::assertSentCount(1);
         $this->artisan('alat:wa-templat')->assertSuccessful();
-        Http::assertSentCount(5);
+        Http::assertSentCount(1 + count(WhatsApp::TEMPLATES));
         foreach (WhatsApp::TEMPLATES as [$t, $x]) {
             preg_match_all('/\{\{(\d)\}\}/', $t, $m);
             $this->assertSame(range(1, count($x)), array_map('intval', $m[1]));

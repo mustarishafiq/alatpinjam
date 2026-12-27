@@ -8,9 +8,11 @@ use App\Models\Item;
 use App\Models\Loan;
 use App\Models\Location;
 use App\Models\Notice;
+use App\Models\ServiceLog;
 use App\Models\User;
 use App\Models\Wait;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,6 +29,9 @@ class ToolDesk
             }
             if ($item->status !== 'ready') {
                 $this->no("{$item->name} sedang dibaiki.");
+            }
+            if ($item->blocked()) {
+                $this->no("{$item->name} perlu diservis dulu sebelum boleh dipinjam.");
             }
 
             return $this->open($item, $to, $due, $d, $by, 'taken');
@@ -57,6 +62,12 @@ class ToolDesk
         DB::transaction(function () use ($item, $d, $by, $broken) {
             $item = $this->lock($item);
             $loan = $item->openLoan ?? $this->no("{$item->name} dah dipulangkan.");
+            if (isset($d['meter'])) {
+                if ($d['meter'] < (int) $item->meter) {
+                    $this->no('Bacaan meter terakhir ialah '.number_format($item->meter).' jam. Semak semula bacaan yang kau isi.');
+                }
+                $item->update(['meter' => $d['meter']]);
+            }
             $loan->update(['returned_at' => now(), 'open_key' => null]);
             $d['location_id'] ??= $item->home_id;
             $this->log($item, $loan->user_id, 'returned', $d, $by);
@@ -99,6 +110,45 @@ class ToolDesk
             $item->update(['status' => 'ready']);
             $this->log($item, $by->id, 'fixed', ['location_id' => $item->home_id ?? $item->location_id]);
             $this->tellNext($item);
+        });
+    }
+
+    /** @param array{plans?: ?array, other?: ?string, done_on: string, hours?: ?int, cost?: mixed, vendor?: ?string, note?: ?string, photo?: ?string} $d */
+    public function service(Item $item, User $by, array $d, bool $ready = false): ServiceLog
+    {
+        return DB::transaction(function () use ($item, $by, $d, $ready) {
+            $item = $this->lock($item);
+            $was = $item->state();
+            $on = Carbon::parse($d['done_on']);
+            $hours = isset($d['hours']) ? (int) $d['hours'] : null;
+            $plans = $item->plans()->whereKey($d['plans'] ?? [])->get();
+            $work = $plans->pluck('name')->push($d['other'] ?? null)->filter()->implode(', ');
+            $work !== '' || $this->no('Pilih atau tulis servis apa yang dibuat.');
+            if ($hours === null && $plans->contains(fn ($p) => $p->every_hours !== null)) {
+                $this->no('Isi bacaan meter jam, supaya servis seterusnya boleh dikira.');
+            }
+            foreach ($plans as $p) {
+                // Rekod lama yang baru dimasukkan tak mengundurkan jadual semasa.
+                if ($on->gte($p->last_on)) {
+                    $p->startFrom($on, $p->every_hours ? $hours : null)->save();
+                }
+            }
+            if ($hours !== null && $item->meter !== null && $hours > $item->meter) {
+                $item->update(['meter' => $hours]);
+            }
+            $log = ServiceLog::create(['item_id' => $item->id, 'user_id' => $by->id, 'work' => $work, 'done_on' => $on, 'hours' => $hours,
+                'cost' => $d['cost'] ?? null, 'vendor' => $d['vendor'] ?? null, 'note' => $d['note'] ?? null, 'photo' => $d['photo'] ?? null]);
+            // Lokasi alat tak berubah, jadi tak guna log().
+            Activity::create(['item_id' => $item->id, 'user_id' => $by->id, 'type' => 'serviced', 'note' => $work, 'location_id' => $item->location_id]);
+            if ($ready && $item->status === 'repair') {
+                $item->update(['status' => 'ready']);
+                $this->log($item, $by->id, 'fixed', ['location_id' => $item->home_id ?? $item->location_id]);
+            }
+            if ($was !== 'ada') {
+                $this->tellNext($item);
+            }
+
+            return $log;
         });
     }
 
@@ -174,6 +224,9 @@ class ToolDesk
 
     private function tellNext(Item $item): void
     {
+        if ($item->fresh()->state() !== 'ada') {
+            return;
+        }
         $url = route('items.show', $item, false);
         foreach (Wait::with('user')->where('item_id', $item->id)->get() as $w) {
             Notice::tell($w->user_id, "{$item->name} dah boleh diambil", $url);

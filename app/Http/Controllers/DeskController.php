@@ -38,7 +38,8 @@ class DeskController extends Controller
     {
         $loan = $item->openLoan()->first();
         abort_if($loan && $loan->user_id !== $r->user()->id && ! $r->user()->isAdmin(), 403, 'Hanya peminjam atau admin boleh pulangkan alat ni.');
-        $this->desk->giveBack($item, $this->details($r), $r->user(), $r->input('condition') === 'rosak');
+        $meter = $r->validate(['meter' => 'nullable|integer|min:0|max:9999999']);
+        $this->desk->giveBack($item, $this->details($r) + $meter, $r->user(), $r->input('condition') === 'rosak');
 
         return redirect()->route('items.show', $item)->with('ok', "{$item->name} dah dipulangkan.");
     }

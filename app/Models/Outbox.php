@@ -13,7 +13,7 @@ class Outbox extends Model
 
     public const STATES = ['queued' => 'Menunggu', 'sending' => 'Menghantar', 'sent' => 'Dihantar', 'delivered' => 'Sampai', 'read' => 'Dibaca', 'failed' => 'Gagal'];
 
-    public const KINDS = ['pulang' => 'Peringatan pulang', 'lewat' => 'Ringkasan lewat', 'minta' => 'Minta pulangkan', 'sedia' => 'Alat dah sedia', 'ujian' => 'Ujian'];
+    public const KINDS = ['pulang' => 'Peringatan pulang', 'lewat' => 'Ringkasan lewat', 'minta' => 'Minta pulangkan', 'sedia' => 'Alat dah sedia', 'servis' => 'Perlu servis', 'ujian' => 'Ujian'];
 
     protected $table = 'outbox';
 

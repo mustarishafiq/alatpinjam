@@ -16,6 +16,7 @@ class WhatsApp
         'pulang' => ["Hai {{1}}, ini peringatan pulang alat daripada {{2}}.\n\n{{3}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Bengkel Jaya', 'Hammer HMR-001 (Pulang esok)']],
         'lewat' => ["Hai {{1}}, ada alat {{2}} yang lewat dipulangkan.\n\n{{3}}.\n\nBuka app untuk lihat lokasi terakhir. Balas BERHENTI kalau tak mahu terima peringatan lagi.", ['Farid', 'Bengkel Jaya', 'Hammer HMR-001 pada Ali (Lewat 2 hari)']],
         'minta' => ["Hai {{1}}, {{2}} dari {{3}} minta kau pulangkan alat ini: {{4}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Farid', 'Bengkel Jaya', 'Hammer HMR-001']],
+        'servis' => ["Hai {{1}}, ada alat {{2}} yang perlu diservis.\n\n{{3}}.\n\nBuka app untuk rekod servis. Balas BERHENTI kalau tak mahu terima peringatan lagi.", ['Farid', 'Bengkel Jaya', 'Genset GEN-001 tukar minyak (Servis esok)']],
         'sedia' => ["Hai {{1}}, alat yang kau tunggu di {{2}} dah sedia: {{3}}.\n\nBalas BERHENTI kalau tak mahu terima peringatan lagi.", ['Ali', 'Bengkel Jaya', 'Hammer HMR-001']],
     ];
 

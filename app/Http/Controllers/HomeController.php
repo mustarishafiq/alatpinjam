@@ -6,6 +6,7 @@ use App\Models\Activity;
 use App\Models\Item;
 use App\Models\Loan;
 use App\Models\Location;
+use App\Models\ServicePlan;
 use App\Models\User;
 use App\Models\Wait;
 use App\Support\Board;
@@ -29,6 +30,8 @@ class HomeController extends Controller
             'map' => $board->map(),
             'week' => $board->week(today(), 6),
             'any' => Item::exists(),
+            'service' => $r->user()->isAdmin() ? ServicePlan::near()->with('item')->whereHas('item', fn ($q) => $q->inUse())->orderBy('due_on')->get()
+                ->filter(fn ($p) => $p->stage($p->item->meter))->sortByDesc(fn ($p) => $p->stage($p->item->meter) === 'due')->values() : collect(),
         ]);
     }
 
@@ -89,17 +92,26 @@ class HomeController extends Controller
 
     public function csv()
     {
-        $safe = fn (?string $s) => $s !== null && preg_match('/^[=+\-@\t\r]/', $s) ? "'".$s : $s;
-
-        return response()->streamDownload(function () use ($safe) {
-            $o = fopen('php://output', 'w');
-            fwrite($o, "\u{FEFF}");
-            fputcsv($o, ['Kod', 'Alat', 'Peminjam', 'Lokasi', 'Tujuan', 'Diambil', 'Perlu pulang', 'Dipulangkan'], escape: '');
-            Loan::with(['item', 'user', 'location'])->lazyById(500)->each(fn ($l) => fputcsv($o, array_map($safe, [
+        return self::sheet('pinjaman', ['Kod', 'Alat', 'Peminjam', 'Lokasi', 'Tujuan', 'Diambil', 'Perlu pulang', 'Dipulangkan'],
+            Loan::with(['item', 'user', 'location'])->lazyById(500)->map(fn ($l) => [
                 $l->item->code, $l->item->name, $l->user->name, $l->location?->name, $l->purpose,
                 $l->taken_at->format('Y-m-d H:i'), $l->due_on->format('Y-m-d'), $l->returned_at?->format('Y-m-d H:i'),
-            ]), escape: ''));
+            ]));
+    }
+
+    public static function sheet(string $name, array $head, iterable $rows)
+    {
+        // Elak nilai yang bermula dengan = atau @ dijalankan sebagai formula oleh Excel.
+        $safe = fn ($s) => is_string($s) && preg_match('/^[=+\-@\t\r]/', $s) ? "'".$s : $s;
+
+        return response()->streamDownload(function () use ($safe, $head, $rows) {
+            $o = fopen('php://output', 'w');
+            fwrite($o, "\u{FEFF}");
+            fputcsv($o, $head, escape: '');
+            foreach ($rows as $row) {
+                fputcsv($o, array_map($safe, $row), escape: '');
+            }
             fclose($o);
-        }, 'pinjaman-'.today()->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
+        }, $name.'-'.today()->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=utf-8']);
     }
 }

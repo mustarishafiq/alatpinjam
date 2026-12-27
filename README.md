@@ -55,10 +55,19 @@ Peringatan dihantar jam 8 pagi: sehari sebelum pulang, pada hari pulang, selepas
 1. Di developers.facebook.com, buat app jenis Business dan tambah WhatsApp. Daftar nombor dan cara bayaran.
 2. Di Business Settings, buat System User, beri akses kepada app dan akaun WhatsApp, kemudian jana token dengan kebenaran `whatsapp_business_messaging` dan `whatsapp_business_management`.
 3. Isi `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_ACCOUNT_ID` (WABA ID), `WHATSAPP_APP_SECRET`, dan `WHATSAPP_VERIFY_TOKEN` (apa-apa perkataan rawak pilihan sendiri). Lepas tu `php artisan optimize`.
-4. `php artisan alat:wa-templat` hantar 4 templat untuk kelulusan Meta. Tambah `--semak` untuk lihat statusnya. Peringatan hanya boleh keluar selepas templat berstatus APPROVED.
+4. `php artisan alat:wa-templat` hantar 5 templat untuk kelulusan Meta. Tambah `--semak` untuk lihat statusnya. Peringatan hanya boleh keluar selepas templat berstatus APPROVED.
 5. Webhook: URL `https://domain/webhook/whatsapp`, verify token yang sama, dan langgan medan `messages`. Tanpa webhook, status Sampai dan Dibaca serta balasan BERHENTI tak akan direkod.
 
 WhatsApp tutup dari awal untuk setiap orang, sebab Meta wajibkan persetujuan. Hidupkan dalam Akaun, atau admin tanda selepas orang tu setuju. Kalau dia balas BERHENTI, hanya dia boleh hidupkan semula. Kalau Meta tamatkan versi API, tukar `WHATSAPP_VERSION`.
+
+## Jadual servis
+
+Buka alat > **Tambah jadual**. Boleh ikut masa (setiap 6 bulan), ikut meter jam (setiap 100 jam), atau mana yang sampai dulu. Satu jadual boleh terus dipakai untuk semua unit dengan nama yang sama.
+
+- Alat yang ikut jam akan minta bacaan meter bila dipulangkan. Tak wajib, tapi kiraan jam hanya setepat bacaan terakhir.
+- **Tahan pinjaman kalau lewat servis** menghalang alat diambil sampai servis direkod. Alat yang sedang dipinjam tak terkesan.
+- Admin diingatkan bila servis dah dekat (7 hari, atau baki 10% jam), bila sampai masa, kemudian setiap minggu.
+- Kos dan resit hanya admin nampak. Semua rekod boleh dimuat turun sebagai CSV.
 
 ## Kalau tag hilang
 

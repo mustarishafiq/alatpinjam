@@ -9,6 +9,7 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PlaceController;
+use App\Http\Controllers\ServiceController;
 use App\Support\Photos;
 use Illuminate\Support\Facades\Route;
 
@@ -66,6 +67,14 @@ Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
         Route::put('alat/{item}', [ItemController::class, 'update'])->name('items.update');
         Route::post('alat/{item}/siap', [DeskController::class, 'fixed'])->name('fixed');
         Route::post('alat/{item}/tag', [ItemController::class, 'newTag'])->name('tags.new');
+        Route::get('servis', [ServiceController::class, 'index'])->name('service');
+        Route::get('servis/rekod.csv', [ServiceController::class, 'csv'])->name('service.csv');
+        Route::post('alat/{item}/servis', [ServiceController::class, 'record'])->name('service.record');
+        Route::delete('servis/{log}', [ServiceController::class, 'dropLog'])->name('service.drop');
+        Route::post('alat/{item}/jadual', [ServiceController::class, 'plan'])->name('plans.store');
+        Route::put('jadual/{plan}', [ServiceController::class, 'savePlan'])->name('plans.update');
+        Route::delete('jadual/{plan}', [ServiceController::class, 'dropPlan'])->name('plans.drop');
+        Route::post('alat/{item}/meter', [ServiceController::class, 'meter'])->name('meter');
         Route::post('tag/pasang', [ItemController::class, 'pair'])->name('tags.pair');
         Route::get('label', [ItemController::class, 'labels'])->name('labels');
         Route::post('orang', [PeopleController::class, 'store'])->name('people.store');

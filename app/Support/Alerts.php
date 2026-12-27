@@ -6,6 +6,7 @@ use App\Mail\AlertMail;
 use App\Models\Item;
 use App\Models\Loan;
 use App\Models\Outbox;
+use App\Models\ServicePlan;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
@@ -67,6 +68,19 @@ class Alerts
         self::push($admin, 'lewat', 'lewat-'.today()->toDateString(), [$admin->name, $admin->team->name, self::list($rows)], [
             'subject' => count($rows).' alat lewat dipulangkan', 'intro' => 'Alat ni belum dipulangkan.', 'rows' => $rows,
             'button' => 'Lihat alat lewat', 'url' => route('items', ['status' => 'lewat']),
+        ]);
+    }
+
+    /** @param Collection<int, ServicePlan> $plans */
+    public static function service(User $admin, Collection $plans): void
+    {
+        $admin->loadMissing('team');
+        $rows = $plans->map(fn ($p) => [self::label($p->item).' '.lcfirst($p->name), $p->dueText($p->item->meter), $p->stage($p->item->meter) === 'due'])->values()->all();
+        $n = count($rows);
+        self::push($admin, 'servis', 'servis-'.today()->toDateString(), [$admin->name, $admin->team->name, self::list($rows)], [
+            'subject' => $n === 1 ? "{$plans->first()->item->name} perlu diservis" : "$n servis alat perlu dibuat",
+            'intro' => 'Ini servis yang dah sampai masa atau dah dekat.', 'rows' => $rows,
+            'button' => 'Lihat jadual servis', 'url' => $n === 1 ? route('items.show', $plans->first()->item_id) : route('service'),
         ]);
     }
 

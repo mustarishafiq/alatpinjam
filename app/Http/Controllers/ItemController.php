@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 
 class ItemController extends Controller
 {
-    public const STATES = ['' => 'Semua', 'ada' => 'Ada', 'dipinjam' => 'Dipinjam', 'lewat' => 'Lewat', 'dibaiki' => 'Dibaiki'];
+    public const STATES = ['' => 'Semua', 'ada' => 'Ada', 'dipinjam' => 'Dipinjam', 'lewat' => 'Lewat', 'dibaiki' => 'Dibaiki', 'servis' => 'Perlu servis'];
 
     public function index(Request $r)
     {
@@ -31,6 +31,7 @@ class ItemController extends Controller
             'dipinjam' => $q->whereHas('openLoan'),
             'lewat' => $q->whereHas('openLoan', fn ($q) => $q->late()),
             'dibaiki' => $q->where('status', 'repair'),
+            'servis' => $q->inUse()->whereHas('plans', fn ($q) => $q->where(fn ($q) => $q->whereDate('service_plans.due_on', '<=', today())->orWhereColumn('service_plans.due_hours', '<=', 'items.meter'))),
             'simpan' => $q->where('status', 'retired'),
             default => $q->inUse(),
         };
@@ -44,11 +45,13 @@ class ItemController extends Controller
 
     public function show(Request $r, Item $item)
     {
-        $item->load(['openLoan.user', 'openLoan.location', 'location', 'home', 'tags', 'bookings.user']);
+        $item->load(['openLoan.user', 'openLoan.location', 'location', 'home', 'tags', 'bookings.user', 'plans']);
 
         return view('items.show', [
             'item' => $item, 'loan' => $item->openLoan,
             'history' => $item->activities()->with(['item', 'user', 'from', 'by', 'location'])->limit(30)->get(),
+            'logs' => $item->serviceLogs()->limit(10)->get(), 'spent' => $r->user()->isAdmin() ? (float) $item->serviceLogs()->sum('cost') : 0,
+            'same' => $r->user()->isAdmin() ? Item::inUse()->where('name', $item->name)->count() : 1,
             'places' => Location::orderBy('name')->get(),
             'people' => $r->user()->isAdmin() ? User::ours()->where('active', true)->orderBy('name')->get() : collect(),
             'waiting' => Wait::where('item_id', $item->id)->where('user_id', $r->user()->id)->exists(),

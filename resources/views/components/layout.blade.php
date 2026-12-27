@@ -23,7 +23,7 @@
         @foreach (['home' => 'Utama', 'map' => 'Peta', 'calendar' => 'Tempah', 'feed' => 'Aktiviti', 'items' => 'Alat', 'people' => 'Orang'] as $r => $n)
         <a href="{{ route($r) }}" @if($tab === $r) aria-current="page" @endif>{{ $n }}</a>
         @endforeach
-        @can('admin')<a href="{{ route('places') }}" @if($tab === 'places') aria-current="page" @endif>Tempat</a><a href="{{ route('reports') }}" @if($tab === 'reports') aria-current="page" @endif>Laporan</a>@endcan
+        @can('admin')<a href="{{ route('places') }}" @if($tab === 'places') aria-current="page" @endif>Tempat</a><a href="{{ route('service') }}" @if($tab === 'service') aria-current="page" @endif>Servis</a><a href="{{ route('reports') }}" @if($tab === 'reports') aria-current="page" @endif>Laporan</a>@endcan
     </nav>
     <form action="{{ route('items') }}" class="cari" role="search"><x-ico n="cari" s="20" /><input name="cari" aria-label="Cari alat atau orang" placeholder="Cari alat atau orang" value="{{ $tab === 'items' ? request('cari') : '' }}"></form>
     <a class="btn putih" href="{{ route('scan') }}"><x-ico n="scan" s="20" />Scan</a>

@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Activity;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\ServiceLog;
+use App\Models\ServicePlan;
 use App\Models\Tag;
 use App\Models\Team;
 use App\Models\User;
@@ -68,6 +70,14 @@ class DatabaseSeeder extends Seeder
         $desk->book($i['DRL-004'], $u['ali'], $t->copy()->addDays(4), $t->copy()->addDays(5), $a->id);
         $desk->book($i['GRD-002'], $u['farid'], $t->copy()->addDays(2), $t->copy()->addDays(3), $a->id);
         $desk->book($i['SPN-010'], $u['siti'], $t->copy()->addDays(1), $t->copy()->addDays(2), $w->id);
+        $plan = fn ($c, $d, $ago, $hours = null) => (new ServicePlan($d + ['item_id' => $i[$c]->id]))->startFrom($t->copy()->subDays($ago), $hours)->save();
+        $i['GEN-001']->update(['meter' => 236]);
+        $plan('GEN-001', ['name' => 'Tukar minyak enjin', 'every' => 6, 'every_hours' => 100], 70, 145);
+        $plan('GEN-001', ['name' => 'Servis penuh', 'every' => 1, 'unit' => 'year'], 120);
+        $plan('GRD-002', ['name' => 'Periksa keselamatan', 'every' => 3, 'block' => true], 95);
+        $plan('DRL-004', ['name' => 'Tukar berus karbon', 'every' => 1, 'unit' => 'year'], 200);
+        ServiceLog::create(['item_id' => $i['GEN-001']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar minyak enjin', 'done_on' => $t->copy()->subDays(70), 'hours' => 145, 'cost' => 85.5, 'vendor' => 'Bengkel Contoh Enjin']);
+        ServiceLog::create(['item_id' => $i['DRL-004']->id, 'user_id' => $u['farid']->id, 'work' => 'Tukar berus karbon', 'done_on' => $t->copy()->subDays(200), 'cost' => 24]);
         $this->command?->info('Masuk dengan farid@contoh.test dan kata laluan: katalaluan');
     }
 }
