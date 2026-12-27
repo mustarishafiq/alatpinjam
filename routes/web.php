@@ -1,0 +1,82 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DeskController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ItemController;
+use App\Http\Controllers\KioskController;
+use App\Http\Controllers\PeopleController;
+use App\Http\Controllers\PlaceController;
+use App\Support\Photos;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('masuk', [AuthController::class, 'login'])->name('login');
+    Route::post('masuk', [AuthController::class, 'enter'])->middleware('throttle:masuk');
+    Route::get('daftar', [AuthController::class, 'register'])->name('register');
+    Route::post('daftar', [AuthController::class, 'signUp'])->middleware('throttle:daftar');
+    Route::get('lupa', [AuthController::class, 'forgot'])->name('password.request');
+    Route::post('lupa', [AuthController::class, 'sendReset'])->middleware('throttle:daftar');
+    Route::get('kata-laluan/{token}', [AuthController::class, 'reset'])->name('password.reset');
+    Route::post('kata-laluan', [AuthController::class, 'saveReset'])->middleware('throttle:masuk')->name('password.save');
+});
+Route::get('jemputan/{token}', [AuthController::class, 'invite'])->middleware('throttle:masuk')->name('invite');
+Route::post('jemputan/{token}', [AuthController::class, 'accept'])->middleware('throttle:masuk');
+
+Route::middleware(['auth', 'auth.session', 'tenant'])->group(function () {
+    Route::post('keluar', [AuthController::class, 'leave'])->name('logout');
+    Route::get('/', [HomeController::class, 'home'])->name('home');
+    Route::get('peta', [HomeController::class, 'map'])->name('map');
+    Route::get('tempah', [HomeController::class, 'calendar'])->name('calendar');
+    Route::get('aktiviti', [HomeController::class, 'feed'])->name('feed');
+    Route::get('notis', [HomeController::class, 'notices'])->name('notices');
+    Route::get('scan', [ItemController::class, 'scan'])->name('scan');
+    Route::get('t/{value}', [ItemController::class, 'tag'])->name('tag');
+    Route::get('gambar/{path}', fn (string $path) => Photos::respond($path))->where('path', '.*')->name('photo');
+
+    Route::get('alat', [ItemController::class, 'index'])->name('items');
+    Route::get('alat/{item}', [ItemController::class, 'show'])->whereNumber('item')->name('items.show');
+    Route::post('alat/{item}/ambil', [DeskController::class, 'take'])->name('take');
+    Route::post('alat/{item}/pulang', [DeskController::class, 'giveBack'])->name('return');
+    Route::post('alat/{item}/ambil-alih', [DeskController::class, 'handOver'])->name('handover');
+    Route::post('alat/{item}/lokasi', [DeskController::class, 'move'])->name('move');
+    Route::post('alat/{item}/rosak', [DeskController::class, 'broken'])->name('broken');
+    Route::post('alat/{item}/nak', [DeskController::class, 'wait'])->name('wait');
+    Route::post('alat/{item}/ingatkan', [DeskController::class, 'remind'])->middleware('throttle:20,1')->name('remind');
+    Route::post('alat/{item}/tempah', [DeskController::class, 'book'])->name('book');
+    Route::delete('tempahan/{booking}', [DeskController::class, 'unbook'])->name('unbook');
+    Route::post('aktiviti/{activity}/komen', [DeskController::class, 'comment'])->middleware('throttle:30,1')->name('comment');
+
+    Route::get('orang', [PeopleController::class, 'index'])->name('people');
+    Route::get('orang/{user}', [PeopleController::class, 'show'])->whereNumber('user')->name('people.show');
+    Route::get('akaun', [PeopleController::class, 'account'])->name('account');
+    Route::put('akaun', [PeopleController::class, 'saveAccount']);
+
+    Route::middleware('can:admin')->group(function () {
+        Route::get('alat/baru', [ItemController::class, 'create'])->name('items.create');
+        Route::post('alat', [ItemController::class, 'store'])->name('items.store');
+        Route::get('alat/{item}/ubah', [ItemController::class, 'edit'])->name('items.edit');
+        Route::put('alat/{item}', [ItemController::class, 'update'])->name('items.update');
+        Route::post('alat/{item}/siap', [DeskController::class, 'fixed'])->name('fixed');
+        Route::post('alat/{item}/tag', [ItemController::class, 'newTag'])->name('tags.new');
+        Route::post('tag/pasang', [ItemController::class, 'pair'])->name('tags.pair');
+        Route::get('label', [ItemController::class, 'labels'])->name('labels');
+        Route::post('orang', [PeopleController::class, 'store'])->name('people.store');
+        Route::put('orang/{user}', [PeopleController::class, 'update'])->name('people.update');
+        Route::post('orang/{user}/jemput', [PeopleController::class, 'invite'])->name('people.invite');
+        Route::get('tempat', [PlaceController::class, 'index'])->name('places');
+        Route::post('tempat', [PlaceController::class, 'store'])->name('places.store');
+        Route::put('tempat/{location}', [PlaceController::class, 'update'])->name('places.update');
+        Route::delete('tempat/{location}', [PlaceController::class, 'destroy'])->name('places.destroy');
+        Route::post('tempat/{location}/kaunter', [PlaceController::class, 'kiosk'])->name('places.kiosk');
+        Route::get('laporan', [HomeController::class, 'reports'])->name('reports');
+        Route::get('laporan/pinjaman.csv', [HomeController::class, 'csv'])->name('reports.csv');
+    });
+});
+
+Route::prefix('kaunter/{kiosk}')->middleware(['tenant:kiosk', 'throttle:kaunter'])->group(function () {
+    Route::get('/', [KioskController::class, 'show'])->name('kiosk');
+    Route::post('ambil', [KioskController::class, 'take'])->name('kiosk.take');
+    Route::post('pulang', [KioskController::class, 'giveBack'])->name('kiosk.return');
+    Route::get('gambar/{path}', fn (string $kiosk, string $path) => Photos::respond($path))->where('path', '.*')->withoutMiddleware('throttle:kaunter')->name('kiosk.photo');
+});

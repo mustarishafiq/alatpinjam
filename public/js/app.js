@@ -1,0 +1,153 @@
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* ---------- panel ---------- */
+const openPanel = id => { const d = document.getElementById(id); if (d && d.showModal && !d.open) { d.showModal(); d.dispatchEvent(new Event('buka')); } return d; };
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) openPanel(o.dataset.open);
+  if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
+  if (e.target.matches('dialog.panel')) { const r = e.target.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.target.close(); }
+  if (e.target.closest('[data-dismiss]')) e.target.closest('.mesej').remove();
+  const due = e.target.closest('[data-due]');
+  if (due) { const f = due.closest('fieldset'); $('input[type=date]', f).value = due.dataset.due; $$('[data-due]', f).forEach(b => b.setAttribute('aria-pressed', b === due)); }
+});
+document.addEventListener('change', e => { if (e.target.matches('.pilih > input[type=date]')) $$('[data-due]', e.target.parentNode).forEach(b => b.setAttribute('aria-pressed', b.dataset.due === e.target.value)); });
+const fromHash = () => { if (/^#[a-z][\w-]*$/.test(location.hash)) openPanel(location.hash.slice(1)); };
+addEventListener('hashchange', fromHash);
+
+/* Kalau borang dalam panel ditolak, buka semula panel itu bersama mesejnya. */
+const KEY = 'panel-akhir', bad = $('.mesej.salah'), last = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY);
+if (bad && last && !document.body.dataset.kiosk) {
+  const s = JSON.parse(last), d = s.path === location.pathname && document.getElementById(s.id);
+  if (d) { if (s.book) fillBook(s.book); openPanel(s.id); bad.style.margin = '0 0 12px'; $('.panel-head', d).after(bad); }
+} else fromHash();
+document.addEventListener('submit', e => {
+  const f = e.target;
+  if (f.dataset.confirm && !confirm(f.dataset.confirm)) return e.preventDefault();
+  if (f.dataset.sent) return e.preventDefault();
+  const d = f.closest('dialog');
+  if (d) sessionStorage.setItem(KEY, JSON.stringify({ id: d.id, path: location.pathname, book: d.id === 'p-tempah' ? { ...f.dataset, from: f.from.value, to: f.to.value } : null }));
+  if (f.method === 'post') { f.dataset.sent = 1; setTimeout(() => $$('button:not([name])', f).forEach(b => b.disabled = true)); }
+});
+addEventListener('pageshow', e => { if (e.persisted) $$('form[data-sent]').forEach(f => { delete f.dataset.sent; $$('button', f).forEach(b => b.disabled = false); }); });
+
+/* ---------- tempahan ---------- */
+function fillBook(b) { const f = $('[data-bookform]'); f.action = b.book; f.dataset.book = b.book; f.dataset.name = b.name; f.dataset.code = b.code; f.from.value = b.from; f.to.value = b.to; $('#p-tempah-t').textContent = `Tempah ${b.name} (${b.code})`; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-book]:not(form)'); if (b) { fillBook(b.dataset); openPanel('p-tempah'); }
+  const u = e.target.closest('[data-unbook]'); if (u) { $('[data-unbookform]').action = u.dataset.unbook; $('[data-bataltext]').textContent = u.dataset.text; openPanel('p-batal'); }
+});
+
+/* ---------- gambar: kecilkan dalam telefon dulu supaya muat naik laju ---------- */
+document.addEventListener('change', async e => {
+  const i = e.target; if (!i.matches('[data-photo]') || !i.files[0]) return;
+  const label = i.closest('.foto'), text = $('span', label); let url;
+  try {
+    const bmp = await createImageBitmap(i.files[0], { imageOrientation: 'from-image' }), r = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = el('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const png = i.files[0].type === 'image/png' || i.files[0].type === 'image/webp';
+    const blob = await new Promise(ok => c.toBlob(ok, png ? 'image/webp' : 'image/jpeg', .85));
+    if (blob && (r < 1 || blob.size < i.files[0].size)) { const t = new DataTransfer(); t.items.add(new File([blob], blob.type === 'image/png' ? 'gambar.png' : blob.type === 'image/webp' ? 'gambar.webp' : 'gambar.jpg', { type: blob.type })); i.files = t.files; }
+    url = URL.createObjectURL(i.files[0]);
+  } catch { text.textContent = 'Gambar ni tak boleh dibaca. Pilih yang lain.'; i.value = ''; return; }
+  $('img', label)?.remove(); const im = el('img'); im.alt = ''; im.src = url; label.prepend(im); text.textContent = 'Tukar gambar';
+});
+
+/* ---------- GPS ---------- */
+const where = () => new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude.toFixed(7), p.coords.longitude.toFixed(7)]), no, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }) : no());
+const gpsText = e => e && e.code === 1 ? 'Akses lokasi ditutup. Benarkan dalam tetapan browser.' : 'Tak dapat baca lokasi. Tekan untuk cuba lagi.';
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-gps]'); if (!b) return;
+  const box = b.closest('.gps'), t = $('span', b), lat = $('[name=lat]', box), lng = $('[name=lng]', box);
+  if (lat.value) { lat.value = lng.value = ''; b.classList.remove('ada'); t.textContent = 'Rekod lokasi GPS sekali'; return; }
+  t.textContent = 'Mencari lokasi';
+  try { [lat.value, lng.value] = await where(); b.classList.add('ada'); t.textContent = 'Lokasi GPS dah direkod'; } catch (x) { t.textContent = gpsText(x); }
+});
+
+/* ---------- salin dan NFC ---------- */
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { const old = c.textContent; try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = 'Dah disalin'; } catch { prompt('Salin pautan ni:', c.dataset.copy); } setTimeout(() => c.textContent = old, 2000); }
+  const n = e.target.closest('[data-nfc]');
+  if (n) { const m = $('[data-nfcmsg]'); m.textContent = 'Rapatkan tag NFC pada belakang telefon.'; try { await new NDEFReader().write({ records: [{ recordType: 'url', data: n.dataset.nfc }] }); m.textContent = 'Tag NFC dah siap ditulis.'; } catch { m.textContent = 'Tak berjaya tulis. Pastikan NFC dibuka, kemudian cuba lagi.'; } }
+});
+if ('NDEFReader' in window) $$('[data-nfc],[data-nfcread]').forEach(b => b.hidden = false);
+
+/* ---------- scan ---------- */
+$$('[data-scan]').forEach(box => {
+  const v = $('video', box), btn = $('[data-cam]', box), msg = $('[data-cammsg]', box), frame = $('.bingkai', box); let live = false;
+  const go = q => { if (!live) return; live = false; v.srcObject?.getTracks().forEach(t => t.stop()); navigator.vibrate?.(60); location.href = box.dataset.scan + '?q=' + encodeURIComponent(q); };
+  const start = async () => {
+    if (!navigator.mediaDevices) { msg.textContent = 'Kamera perlukan sambungan https. Taip kod buat sementara.'; return; }
+    try { v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch { msg.textContent = 'Kamera tak dibenarkan. Taip kod di bawah.'; return; }
+    v.hidden = frame.hidden = false; btn.hidden = true; msg.textContent = ''; await v.play(); live = true;
+    let det = null; try { if ('BarcodeDetector' in window) det = new BarcodeDetector({ formats: (await BarcodeDetector.getSupportedFormats()).filter(f => f !== 'unknown') }); } catch {}
+    const c = el('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    const tick = async () => {
+      if (!live) return;
+      if (v.videoWidth) try {
+        if (det) { const r = await det.detect(v); if (r[0]) return go(r[0].rawValue); }
+        else if (window.jsQR) { const k = Math.min(1, 720 / v.videoWidth); c.width = v.videoWidth * k; c.height = v.videoHeight * k; x.drawImage(v, 0, 0, c.width, c.height); const r = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height); if (r && r.data) return go(r.data); }
+      } catch {}
+      setTimeout(tick, 160);
+    };
+    tick();
+  };
+  btn.addEventListener('click', start);
+  if ('auto' in box.dataset && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && start()).catch(() => {});
+  $('[data-nfcread]')?.addEventListener('click', async e => {
+    e.target.textContent = 'Rapatkan telefon pada tag';
+    try { const n = new NDEFReader(); await n.scan(); n.onreading = ev => { const r = ev.message.records[0]; live = true; go(r && ['url', 'text'].includes(r.recordType) ? new TextDecoder().decode(r.data) : ev.serialNumber); }; } catch { e.target.textContent = 'NFC tak dapat dibuka. Cuba lagi.'; }
+  });
+});
+
+/* ---------- peta ---------- */
+const tiles = (m, url, credit) => { m.attributionControl.setPosition('topleft'); return L.tileLayer(url, { maxZoom: 19, attribution: credit }).addTo(m); };
+const KL = [3.139, 101.687];
+const show = id => { $$('[data-info]').forEach(a => a.hidden = a.dataset.info !== String(id)); };
+$$('[data-map]').forEach(box => {
+  if (!window.L) return;
+  let map;
+  const build = () => {
+    if (map || !box.offsetWidth) return;
+    const d = JSON.parse(box.dataset.map); map = L.map(box, { zoomControl: false }).setView(KL, 10); L.control.zoom({ position: 'topright' }).addTo(map); tiles(map, d.tiles, d.credit);
+    const all = [], marks = {};
+    d.places.forEach(p => { all.push(p.at); const h = el('div', 'titik' + (p.free ? '' : ' habis')); h.append(el('b', '', p.free), el('span', '', p.name)); L.marker(p.at, { icon: L.divIcon({ html: h, iconSize: [140, 70], iconAnchor: [70, 21] }), title: `${p.name}, ${p.free} alat ada`, alt: p.name }).on('click', () => location.href = p.url).addTo(map); });
+    const kecil = innerWidth < 700, S = kecil ? 46 : 54, gap = kecil ? 32 : 50, groups = {}; d.pins.forEach(p => (groups[p.at.map(n => n.toFixed(4))] ||= []).push(p));
+    const pick = id => { Object.entries(marks).forEach(([k, m]) => { const on = k === String(id); m.getElement()?.firstChild.classList.toggle('pilihan', on); m.setZIndexOffset(on ? 1000 : 100); }); show(id); };
+    Object.values(groups).forEach(g => g.forEach((p, k) => {
+      all.push(p.at); const h = el('div', 'pin' + (p.late ? ' telat' : '')); let f;
+      if (p.photo) { f = el('img', 'face'); f.src = p.photo; f.alt = ''; } else f = el('span', 'face h' + p.hue, p.ini);
+      h.append(f); const row = Math.floor(k / 5), n = Math.min(5, g.length - row * 5), dx = ((k % 5) - (n - 1) / 2) * gap;
+      marks[p.id] = L.marker(p.at, { icon: L.divIcon({ html: h, iconSize: [S, S + 6], iconAnchor: [S / 2 - dx, S + 30 + row * (S + 2)] }), title: `${p.name}, ${p.item}`, alt: `${p.name}, ${p.item}`, zIndexOffset: 100 }).on('click', () => pick(p.id)).addTo(map);
+    }));
+    if (all.length > 1) map.fitBounds(L.latLngBounds(all), { paddingTopLeft: kecil ? [58, 96] : [70, 110], paddingBottomRight: kecil ? [58, 52] : [70, 50], maxZoom: 15 }); else if (all.length) map.setView(all[0], 14);
+    const first = $('[data-info]:not([hidden])'); if (first && marks[first.dataset.info]) pick(first.dataset.info);
+    document.addEventListener('click', e => { const b = e.target.closest('[data-show]'); if (b) { pick(b.dataset.show); b.closest('.lembar')?.scrollTo(0, 0); } });
+  };
+  build(); new ResizeObserver(() => map ? map.invalidateSize() : build()).observe(box);
+});
+$$('dialog').forEach(dlg => {
+  const box = $('[data-pick]', dlg); if (!box) return;
+  const f = box.closest('form'), lat = $('[name=lat]', f), lng = $('[name=lng]', f); let map, mark;
+  const set = (a, zoom) => { lat.value = (+a[0]).toFixed(7); lng.value = (+a[1]).toFixed(7); if (!map) return; mark ? mark.setLatLng(a) : mark = L.marker(a, { icon: L.divIcon({ html: '<div class="titik"><b>&#10003;</b></div>', iconSize: [140, 42], iconAnchor: [70, 21] }) }).addTo(map); if (zoom) map.setView(a, 16); };
+  dlg.addEventListener('buka', () => { if (!window.L || map) return; const a = lat.value ? [+lat.value, +lng.value] : null; map = L.map(box).setView(a || KL, a ? 15 : 10); tiles(map, box.dataset.tiles, box.dataset.credit); if (a) set(a); map.on('click', e => set([e.latlng.lat, e.latlng.lng])); });
+  $('[data-here]', f).addEventListener('click', async e => { const t = $('span', e.currentTarget); t.textContent = 'Mencari lokasi'; try { set(await where(), true); t.textContent = 'Lokasi dah ditanda'; } catch (x) { t.textContent = gpsText(x); } });
+});
+
+/* ---------- kaunter ---------- */
+const home = document.body.dataset.kiosk;
+if (home) {
+  let left = +document.body.dataset.idle || 0, start = left;
+  const clock = $('[data-clock]'), tell = () => { const d = new Date(); clock.textContent = `${d.getHours() % 12 || 12}.${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'pagi' : d.getHours() < 14 ? 'tengah hari' : d.getHours() < 19 ? 'petang' : 'malam'}`; };
+  tell(); setInterval(() => { tell(); if (start && --left <= 0) location.replace(home); }, 1000);
+  if (!start) setTimeout(() => location.replace(home), 20 * 60e3); // segarkan sesi dan senarai
+  if (start > 10) ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => left = start));
+  const f = $('[data-kioskform]');
+  if (f) { const box = $('[data-pinbox]', f), sync = () => { const r = $('[name=user]:checked', f); if (!r) return; $('[data-go]', f).textContent = r.dataset.name + ' ambil'; const need = 'pin' in r.dataset; box.hidden = !need; $('input', box).required = need; }; f.addEventListener('change', e => { if (e.target.name === 'user') { $('input', box).value = ''; sync(); if (!box.hidden) $('input', box).focus(); } }); sync(); }
+  // Pengimbas tangan menaip seperti papan kekunci, jadi fokus sentiasa sedia.
+  if (matchMedia('(pointer: fine)').matches) $('[data-focus]')?.focus();
+}
+})();

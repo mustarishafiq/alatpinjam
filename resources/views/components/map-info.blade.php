@@ -1,0 +1,15 @@
+@props(['map'])
+@php($all = $map['pins']->concat($map['lost'])->sortBy(fn ($p) => $p['loan']->due_on))
+@forelse ($all as $p)
+<article class="info" data-info="{{ $p['id'] }}" @unless($loop->first) hidden @endunless>
+    <a class="info-atas" href="{{ route('items.show', $p['id']) }}"><x-pic :i="$p['item']" s="76" /><span><strong>{{ $p['item']->name }} pada {{ $p['loan']->user_id === auth()->id() ? 'kau' : $p['loan']->user->name }}</strong><span>{{ $p['item']->place() }}</span><b class="{{ $p['loan']->isLate() ? 'merah' : 'hijau' }}">{{ $p['loan']->dueText() }}</b></span></a>
+    <div class="dua">
+        @if ($p['loan']->user->phone && $p['loan']->user_id !== auth()->id())<a class="btn lembut" href="tel:{{ preg_replace('/[^0-9+]/', '', $p['loan']->user->phone) }}"><x-ico n="tel" s="20" />Telefon</a>@else<a class="btn lembut" href="{{ route('items.show', $p['id']) }}">Butiran</a>@endif
+        @if ($p['loan']->isLate() && $p['loan']->user_id !== auth()->id())<form method="post" action="{{ route('remind', $p['id']) }}">@csrf<button class="btn utama"><x-ico n="loceng" s="20" />Ingatkan</button></form>
+        @elseif ($p['at'])<a class="btn utama" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ $p['at'][0] }},{{ $p['at'][1] }}"><x-ico n="arah" s="20" />Arah</a>
+        @else<a class="btn utama" href="{{ route('items.show', $p['id']) }}#lokasi"><x-ico n="peta" s="20" />Set lokasi</a>@endif
+    </div>
+</article>
+@empty
+<p class="tiada">Tak ada alat yang sedang dipinjam.</p>
+@endforelse

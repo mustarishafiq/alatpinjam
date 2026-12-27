@@ -1,0 +1,1 @@
+<x-auth title="Lupa kata laluan" sub="Ahli biasa boleh minta pautan baru terus daripada admin."><form method="post" class="borang">@csrf<label class="medan">E-mel<input type="email" name="email" required value="{{ old('email') }}"></label><button class="btn utama besar">Hantar pautan</button></form><p class="kaki"><a href="{{ route('login') }}">Kembali</a></p></x-auth>
