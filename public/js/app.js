@@ -9,6 +9,8 @@ document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) openPanel(o.dataset.open);
   if (e.target.closest('[data-close]')) e.target.closest('dialog').close();
   if (e.target.matches('dialog.panel')) { const r = e.target.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) e.target.close(); }
+  const t = e.target.closest('[data-tunjuk]');
+  if (t) { const i = document.getElementById(t.dataset.tunjuk), on = i.type === 'password'; i.type = on ? 'text' : 'password'; t.textContent = on ? 'Sorok' : 'Tunjuk'; t.setAttribute('aria-pressed', on); }
   if (e.target.closest('[data-dismiss]')) e.target.closest('.mesej').remove();
   const due = e.target.closest('[data-due]');
   if (due) { const f = due.closest('fieldset'); $('input[type=date]', f).value = due.dataset.due; $$('[data-due]', f).forEach(b => b.setAttribute('aria-pressed', b === due)); }

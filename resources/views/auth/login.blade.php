@@ -1,3 +1,9 @@
-<x-auth title="Masuk"><form method="post" class="borang">@csrf
-<label class="medan">E-mel<input type="email" name="email" required autocomplete="username" value="{{ old('email') }}"></label><label class="medan">Kata laluan<input type="password" name="password" required autocomplete="current-password"></label>
-<button class="btn utama besar">Masuk</button></form><p class="kaki"><a href="{{ route('register') }}">Daftar syarikat</a><a href="{{ route('password.request') }}">Lupa kata laluan</a></p></x-auth>
+<x-auth title="Siapa pegang alat hari ni?" sub="Masuk untuk tengok, ambil atau pulangkan alat.">
+<form method="post" class="borang">@csrf
+    <label class="medan">E-mel<input type="email" name="email" required autocomplete="username" inputmode="email" value="{{ old('email') }}" placeholder="nama@syarikat.com"></label>
+    <x-password />
+    <button class="btn utama besar">Masuk</button>
+    <a class="lupa" href="{{ route('password.request') }}">Lupa kata laluan?</a>
+</form>
+<p class="pintu-kaki">Syarikat belum ada akaun? <a href="{{ route('register') }}">Daftar syarikat</a></p>
+</x-auth>
