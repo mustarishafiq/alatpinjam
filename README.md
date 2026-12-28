@@ -163,3 +163,7 @@ Account > Places and kiosks > **Turn on tablet kiosk**, then open its link on th
 ## For developers
 
 The rules for borrowing, returning, handing over and booking are in `app/Support/ToolDesk.php`. Company data is kept apart by `BelongsToTeam` and `SetTenant`. Run the tests with `composer test`; they check Malay text, and `LanguageTest` checks English and that every text has a translation.
+
+## License
+
+[MIT](LICENSE). The files that come with it keep their own licenses: Leaflet (BSD 2-Clause), jsQR (Apache 2.0) and the Plus Jakarta Sans font (SIL Open Font License 1.1).
