@@ -2,7 +2,7 @@
 
 Know who has each tool, where it is, and when it is due back. For workshops, building sites and any team that shares tools.
 
-![Home page: six tools out, one late, and a map of who has which tool](docs/images/home-desktop.webp)
+![A hammer is borrowed for a site, then shows on the map and in the activity feed](docs/images/demo.gif)
 
 <p>
   <a href="https://ko-fi.com/mustarishafiq"><img src="docs/images/ko-fi.png" alt="Support me on Ko-fi" width="160"></a>
